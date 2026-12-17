@@ -64,7 +64,7 @@ export default function TicketParserPage() {
     <div className="min-h-screen text-slate-300 text-xs font-mono">
 
       {/* ── Header ── */}
-      <div className="gal-panel !rounded-none flex items-center justify-between flex-wrap gap-3 px-7 py-3.5 border-b border-[#6ee6ff]/20 !bg-[#050b1c]/85">
+      <div className="gal-panel !rounded-none flex items-center justify-between flex-wrap gap-3 px-7 py-3.5 border-b border-[#3b82f6]/20 !bg-[#050b1c]/85">
         <div className="flex items-center gap-3">
           <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-emerald-500 to-emerald-700 flex items-center justify-center text-lg shrink-0">
             🌱

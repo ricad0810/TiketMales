@@ -3,14 +3,14 @@
    Dashboard SOC tetap profesional, aksen galaxy/Star Wars
    ============================================================ */
 :root{
-  --gold:#ffd21f;
+  --gold:#ff4d5e;
   --gold-soft:#feda4a;
-  --cyan:#6ee6ff;
+  --cyan:#3b82f6;
   --blue:#2d8cff;
   --violet:#a855f7;
   --red:#ff4d5e;
-  --gal-line:rgba(110,230,255,.22);
-  --gal-line-hot:rgba(110,230,255,.55);
+  --gal-line:rgba(59,130,246,.22);
+  --gal-line-hot:rgba(59,130,246,.55);
   --gal-panel:linear-gradient(158deg,rgba(10,24,54,.86),rgba(3,8,22,.92));
 }
 
@@ -21,24 +21,24 @@ body{
   color:#dce9ff;
   -webkit-font-smoothing:antialiased;
 }
-::selection{background:rgba(255,210,31,.28);color:#fff}
+::selection{background:rgba(255,77,94,.28);color:#fff}
 
 /* Scrollbar galaksi */
 ::-webkit-scrollbar{width:9px;height:9px}
 ::-webkit-scrollbar-track{background:#050a1a}
 ::-webkit-scrollbar-thumb{
-  background:linear-gradient(180deg,#2d8cff,#6ee6ff);
+  background:linear-gradient(180deg,#2d8cff,#3b82f6);
   border-radius:9px;border:2px solid #050a1a;
-  box-shadow:0 0 12px rgba(110,230,255,.35);
+  box-shadow:0 0 12px rgba(59,130,246,.35);
 }
 
 /* ---------- LAPISAN LANGIT ---------- */
 .galaxy-space{
   position:fixed;inset:0;z-index:0;pointer-events:none;
   background:
-    radial-gradient(38% 34% at 16% 18%,rgba(150,40,230,.20),transparent 68%),
+    radial-gradient(38% 34% at 16% 18%,rgba(239,68,68,.20),transparent 68%),
     radial-gradient(36% 34% at 82% 66%,rgba(0,130,255,.20),transparent 68%),
-    radial-gradient(42% 40% at 58% 92%,rgba(255,30,120,.10),transparent 70%);
+    radial-gradient(42% 40% at 58% 92%,rgba(239,68,68,.10),transparent 70%);
   mix-blend-mode:screen;
 }
 .galaxy-planet{
@@ -64,7 +64,7 @@ body{
 }
 .galaxy-scan{
   position:fixed;inset:0;z-index:1;pointer-events:none;
-  background:repeating-linear-gradient(0deg,rgba(110,230,255,.014) 0 1px,transparent 1px 4px);
+  background:repeating-linear-gradient(0deg,rgba(59,130,246,.014) 0 1px,transparent 1px 4px);
 }
 
 /* ---------- PANEL HOLOGRAM ---------- */
@@ -82,7 +82,7 @@ body{
 }
 .gal-panel::after{
   content:"";position:absolute;inset:0;pointer-events:none;opacity:.35;
-  background:repeating-linear-gradient(0deg,rgba(110,230,255,.05) 0 1px,transparent 1px 4px);
+  background:repeating-linear-gradient(0deg,rgba(59,130,246,.05) 0 1px,transparent 1px 4px);
 }
 .gal-panel:hover{
   transform:translateY(-3px);
@@ -94,8 +94,8 @@ body{
 .gal-hover{transition:transform .25s cubic-bezier(.2,.8,.2,1),border-color .25s,box-shadow .25s,background .25s,filter .25s}
 .gal-hover:hover{
   transform:translateY(-3px);
-  border-color:rgba(110,230,255,.6)!important;
-  box-shadow:0 12px 28px rgba(0,140,255,.18),0 0 20px rgba(110,230,255,.2);
+  border-color:rgba(59,130,246,.6)!important;
+  box-shadow:0 12px 28px rgba(0,140,255,.18),0 0 20px rgba(59,130,246,.2);
   filter:brightness(1.08);
 }
 .gal-hover:hover .gal-icon{transform:scale(1.18) rotate(-6deg)}
@@ -112,7 +112,7 @@ body{
   font-family:ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;font-weight:800;letter-spacing:-.01em;
   background:linear-gradient(180deg,#fffbd6 0%,#ffe000 38%,#ff9b00 78%,#c85a00 100%);
   -webkit-background-clip:text;background-clip:text;color:transparent;
-  filter:drop-shadow(0 0 16px rgba(255,200,0,.45));
+  filter:drop-shadow(0 0 16px rgba(255,77,94,.45));
 }
 .gal-label{
   font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
@@ -121,12 +121,12 @@ body{
 .gal-kicker{
   font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
   font-size:10px;text-transform:uppercase;letter-spacing:.22em;
-  color:var(--cyan);text-shadow:0 0 14px rgba(110,230,255,.55);
+  color:var(--cyan);text-shadow:0 0 14px rgba(59,130,246,.55);
 }
 .gal-divider{
   height:1px;width:100%;
-  background:linear-gradient(90deg,rgba(110,230,255,.7),rgba(110,230,255,.05) 70%,transparent);
-  box-shadow:0 0 10px rgba(110,230,255,.25);
+  background:linear-gradient(90deg,rgba(59,130,246,.7),rgba(59,130,246,.05) 70%,transparent);
+  box-shadow:0 0 10px rgba(59,130,246,.25);
 }
 .gal-saber{
   display:flex;align-items:center;gap:9px;max-width:360px;margin:18px 0;
@@ -149,7 +149,7 @@ body{
 @keyframes galFlicker{0%,100%{opacity:1}47%{opacity:.82}49%{opacity:1}72%{opacity:.9}}
 
 /* Emblem Rebel */
-.gal-emblem{color:var(--gold);filter:drop-shadow(0 0 12px rgba(255,210,31,.55));animation:galSpin 26s linear infinite}
+.gal-emblem{color:var(--gold);filter:drop-shadow(0 0 12px rgba(255,77,94,.55));animation:galSpin 26s linear infinite}
 @keyframes galSpin{to{transform:rotate(360deg)}}
 
 /* ---------- KONTROL ---------- */
@@ -158,11 +158,11 @@ button:hover{filter:brightness(1.1)}
 button:active{transform:scale(.97)}
 textarea,input,select{outline:none}
 textarea:focus,input:focus,select:focus{
-  box-shadow:0 0 0 2px rgba(110,230,255,.22),0 0 22px rgba(110,230,255,.16)!important;
-  border-color:rgba(110,230,255,.6)!important;
+  box-shadow:0 0 0 2px rgba(59,130,246,.22),0 0 22px rgba(59,130,246,.16)!important;
+  border-color:rgba(59,130,246,.6)!important;
 }
 table tbody tr{transition:background .2s}
-table tbody tr:hover{background:rgba(110,230,255,.06)!important}
+table tbody tr:hover{background:rgba(59,130,246,.06)!important}
 
 /* ---------- EFEK KLIK ---------- */
 .gal-ripple{
@@ -172,13 +172,13 @@ table tbody tr:hover{background:rgba(110,230,255,.06)!important}
 }
 @keyframes galRipple{to{transform:translate(-50%,-50%) scale(22);opacity:0}}
 .gal-force{
-  position:fixed;width:18px;height:18px;border:1px solid rgba(110,230,255,.8);
+  position:fixed;width:18px;height:18px;border:1px solid rgba(59,130,246,.8);
   border-radius:50%;pointer-events:none;z-index:80;
   transform:translate(-50%,-50%) scale(0);
-  box-shadow:0 0 22px rgba(110,230,255,.45);
+  box-shadow:0 0 22px rgba(59,130,246,.45);
   animation:galForce .75s ease-out forwards;
 }
-@keyframes galForce{60%{border-color:rgba(255,210,31,.75)}to{transform:translate(-50%,-50%) scale(10);opacity:0}}
+@keyframes galForce{60%{border-color:rgba(255,77,94,.75)}to{transform:translate(-50%,-50%) scale(10);opacity:0}}
 
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}

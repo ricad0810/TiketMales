@@ -42,14 +42,14 @@ function GalaxyCanvas() {
       ts: Math.random() * 0.5 + 0.15,
       vx: (Math.random() - 0.85) * 0.55,
       vy: (Math.random() - 0.5) * 0.08,
-      hue: Math.random() < 0.12 ? "150,220,255" : "225,236,255",
+      hue: Math.random() < 0.12 ? "255,120,140" : "225,236,255",
     }));
 
     const NEBULAE = [
-      { cx: 0.14, cy: 0.20, rr: 0.30, color: [150, 40, 230, 0.16] },
+      { cx: 0.14, cy: 0.20, rr: 0.30, color: [239, 68, 68, 0.16] },
       { cx: 0.82, cy: 0.28, rr: 0.28, color: [0, 130, 255, 0.15] },
-      { cx: 0.62, cy: 0.90, rr: 0.26, color: [255, 30, 120, 0.09] },
-      { cx: 0.32, cy: 0.72, rr: 0.22, color: [0, 220, 230, 0.08] },
+      { cx: 0.62, cy: 0.90, rr: 0.26, color: [239, 68, 68, 0.09] },
+      { cx: 0.32, cy: 0.72, rr: 0.22, color: [59, 130, 246, 0.08] },
     ];
 
     const draw = () => {
@@ -65,7 +65,7 @@ function GalaxyCanvas() {
       });
 
       for (let y = 0; y < H; y += 4) {
-        ctx.fillStyle = "rgba(110,230,255,0.012)";
+        ctx.fillStyle = "rgba(59,130,246,0.012)";
         ctx.fillRect(0, y, W, 1);
       }
 
@@ -92,7 +92,7 @@ function GalaxyCanvas() {
           const g = ctx.createLinearGradient(shooter.x, shooter.y,
                     shooter.x-shooter.len, shooter.y-shooter.len*0.42);
           g.addColorStop(0, `rgba(255,255,255,${shooter.life})`);
-          g.addColorStop(1, "rgba(110,230,255,0)");
+          g.addColorStop(1, "rgba(59,130,246,0)");
           ctx.strokeStyle = g; ctx.lineWidth = 1.6;
           ctx.beginPath(); ctx.moveTo(shooter.x, shooter.y);
           ctx.lineTo(shooter.x-shooter.len, shooter.y-shooter.len*0.42); ctx.stroke();

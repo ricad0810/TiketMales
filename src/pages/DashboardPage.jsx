@@ -56,7 +56,7 @@ function TerminalLog() {
 
   return (
     <div className="gal-panel rounded-lg overflow-hidden">
-      <div className="flex items-center gap-2 px-4 py-2 bg-[#0a1733]/80 border-b border-[#6ee6ff]/20">
+      <div className="flex items-center gap-2 px-4 py-2 bg-[#0a1733]/80 border-b border-[#3b82f6]/20">
         <span className="w-2.5 h-2.5 rounded-full bg-red-400" />
         <span className="w-2.5 h-2.5 rounded-full bg-amber-400" />
         <span className="w-2.5 h-2.5 rounded-full bg-emerald-400" />
@@ -138,7 +138,7 @@ export default function DashboardPage() {
       <div className="relative z-10">
 
         {/* ── Top Bar ── */}
-        <div className="gal-panel !rounded-none flex items-center justify-between px-7 py-2.5 border-b border-[#6ee6ff]/20 !bg-[#050b1c]/85">
+        <div className="gal-panel !rounded-none flex items-center justify-between px-7 py-2.5 border-b border-[#3b82f6]/20 !bg-[#050b1c]/85">
           <div className="flex items-center gap-4">
             <div className="flex items-center gap-1.5">
               <span className="w-2 h-2 rounded-full bg-blue-400 animate-pulse" />
@@ -167,7 +167,7 @@ export default function DashboardPage() {
                 <span className="blade" />
               </div>
               <p className="mt-2.5 font-mono text-[11px] text-slate-600 max-w-md leading-relaxed">
-                Automated ticket parsing → Google Sheets export. <span className="text-[#ffd21f]">Pilih tenant di sidebar</span> untuk memulai misi.
+                Automated ticket parsing → Google Sheets export. <span className="text-[#ff4d5e]">Pilih tenant di sidebar</span> untuk memulai misi.
               </p>
             </div>
             <Radar />
@@ -269,7 +269,7 @@ export default function DashboardPage() {
           <div className="gal-panel rounded-lg px-5 py-4 mb-5">
             <div className="flex items-center justify-between mb-3.5">
               <p className="gal-label text-[10px]">▸ System Integrity</p>
-              <span className="font-mono text-[10px] text-[#6ee6ff] tracking-widest">NOMINAL</span>
+              <span className="font-mono text-[10px] text-[#3b82f6] tracking-widest">NOMINAL</span>
             </div>
             <div className="up-integrity">
               {[
