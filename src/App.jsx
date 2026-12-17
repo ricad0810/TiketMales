@@ -159,7 +159,12 @@ export default function App() {
 
   // Cahaya lembut mengikuti cursor + parallax (dimatikan di sidebar)
   useEffect(() => {
-    if (!window.matchMedia("(hover:hover) and (pointer:fine)").matches) return;
+    // Nyala selama ada mouse, walau PC-nya sekaligus punya layar sentuh
+    const canPoint = window.matchMedia("(hover:hover)").matches
+      || window.matchMedia("(any-hover:hover)").matches
+      || window.matchMedia("(pointer:fine)").matches
+      || window.matchMedia("(any-pointer:fine)").matches;
+    if (!canPoint) return;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const light = document.createElement("div");
     light.className = "up-light";

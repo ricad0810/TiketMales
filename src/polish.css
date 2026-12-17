@@ -144,4 +144,4 @@ button:hover::after{transform:translateX(120%)}
   filter:blur(14px);
 }
 .up-light.on{opacity:1}
-@media (hover:none),(pointer:coarse){.up-light{display:none!important}}
+@media (hover:none) and (any-pointer:coarse){.up-light{display:none!important}}
