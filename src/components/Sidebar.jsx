@@ -6,7 +6,7 @@ const MENU_CONFIG = [
   { name: "DJKI",            code: "DJK", disabled: false },
   { name: "KiT",             code: "KIT", disabled: false },
   { name: "UNTAR",           code: "UTR", disabled: false },
-  { name: "Pupuk Indonesia", code: "PKI", disabled: true  },
+  { name: "Pupuk Iskandar Muda", code: "PIM", disabled: false },
 ];
 
 // Warna utama (solid) untuk active state & hover text
@@ -16,7 +16,7 @@ const TENANT_COLOR = {
   DJKI:              "#06b6d4",  // cyan-500
   KiT:               "#3b82f6",  // blue-500
   UNTAR:             "#f43f5e",  // rose-500
-  "Pupuk Indonesia": "#64748b",  // slate-500
+  "Pupuk Iskandar Muda": "#34d399", // emerald-400
 };
 
 // Gradient dari-ke untuk hover glow sweep & active background
@@ -26,7 +26,7 @@ const TENANT_GRADIENT = {
   DJKI:              ["#06b6d4", "#0e7490"],  // cyan-500  → cyan-700
   KiT:               ["#3b82f6", "#1d4ed8"],  // blue-500  → blue-700
   UNTAR:             ["#f43f5e", "#be123c"],  // rose-500  → rose-700
-  "Pupuk Indonesia": ["#64748b", "#334155"],  // slate
+  "Pupuk Iskandar Muda": ["#34d399", "#047857"], // emerald
 };
 
 export default function Sidebar({ selected, setSelected }) {
@@ -223,7 +223,7 @@ export default function Sidebar({ selected, setSelected }) {
     <div className="font-mono text-[9px] text-amber-400 mt-1">ELEVATED</div>
   </div>
 
-  <div className="up-keyhint">TEKAN <b>1–5</b> UNTUK GANTI TENANT</div>
+  <div className="up-keyhint">TEKAN <b>1–6</b> UNTUK GANTI TENANT</div>
 
   {/* IG LINK */}
   <a

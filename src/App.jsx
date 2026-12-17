@@ -9,6 +9,8 @@ import KiTPage from "./pages/kit/KiTTicketParserPage";
 import { TicketProvider as KiTTicketProvider } from "./context/kit/KiTTicketContext";
 import UNTARPage from "./pages/untar/UNTARTicketParserPage";
 import { TicketProvider as UNTARTicketProvider } from "./context/untar/UNTARTicketContext";
+import PupukPage from "./pages/pupuk/TicketParserPage";
+import { TicketProvider as PupukTicketProvider } from "./context/pupuk/TicketContext";
 
 function GalaxyCanvas() {
   const ref = useRef(null);
@@ -105,15 +107,6 @@ function GalaxyCanvas() {
   }, []);
 
   return <canvas ref={ref} className="fixed inset-0 w-full h-full" style={{ zIndex: 0 }} />;
-}
-
-function PlaceholderPage({ title }) {
-  return (
-    <div className="min-h-screen text-white p-10">
-      <h1 className="text-3xl font-bold mb-4">{title}</h1>
-      <p className="text-slate-400">Halaman ini sedang dalam pengembangan.</p>
-    </div>
-  );
 }
 
 export default function App() {
@@ -228,9 +221,9 @@ export default function App() {
     };
   }, []);
 
-  // Shortcut 1–5 ganti tenant (abaikan saat mengetik)
+  // Shortcut 1–6 ganti tenant (abaikan saat mengetik)
   useEffect(() => {
-    const KEYS = { "1": "Dashboard", "2": "KCI", "3": "DJKI", "4": "KiT", "5": "UNTAR" };
+    const KEYS = { "1": "Dashboard", "2": "KCI", "3": "DJKI", "4": "KiT", "5": "UNTAR", "6": "Pupuk Iskandar Muda" };
     const onKey = (e) => {
       if (e.target.closest("input,textarea,select,[contenteditable='true']")) return;
       const name = KEYS[e.key];
@@ -251,8 +244,8 @@ export default function App() {
         return <KiTTicketProvider><KiTPage /></KiTTicketProvider>;
       case "UNTAR":
         return <UNTARTicketProvider><UNTARPage /></UNTARTicketProvider>;
-      case "Pupuk Indonesia":
-        return <PlaceholderPage title="Pupuk Indonesia" />;
+      case "Pupuk Iskandar Muda":
+        return <PupukTicketProvider><PupukPage /></PupukTicketProvider>;
       default:
         return <DashboardPage />;
     }
