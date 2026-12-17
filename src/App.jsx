@@ -157,54 +157,58 @@ export default function App() {
     return () => document.removeEventListener("pointerdown", onDown);
   }, []);
 
-  // Parallax + spotlight + cursor glow & jejak cahaya
+  // Cahaya lembut mengikuti cursor + parallax (dimatikan di sidebar)
   useEffect(() => {
     if (!window.matchMedia("(hover:hover) and (pointer:fine)").matches) return;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const cur = document.createElement("div");
-    cur.className = "up-cursor";
-    document.body.appendChild(cur);
+    const light = document.createElement("div");
+    light.className = "up-light";
+    document.body.appendChild(light);
 
-    let raf = 0, lastTrail = 0, shown = false;
+    let tx = 0, ty = 0, cx = 0, cy = 0;
+    let loopRaf = 0, parRaf = 0, started = false, shown = false;
 
-    const onMove = (e) => {
-      // cursor glow langsung responsif (tanpa delay rAF)
-      cur.style.transform = `translate3d(${e.clientX}px,${e.clientY}px,0)`;
-      if (!shown) { cur.classList.add("on"); shown = true; }
-      const hot = !!e.target.closest("button,a,.gal-hover");
-      cur.classList.toggle("hot", hot);
-
-      if (!reduce && !e.target.closest("input,textarea,select")) {
-        const now = performance.now();
-        if (now - lastTrail > 38) {
-          lastTrail = now;
-          const tr = document.createElement("span");
-          tr.className = "up-trail" + (hot ? " gold" : "");
-          tr.style.left = e.clientX + "px";
-          tr.style.top  = e.clientY + "px";
-          document.body.appendChild(tr);
-          setTimeout(() => tr.remove(), 680);
-        }
-      }
-
-      if (reduce) return;
-      if (raf) return;
-      raf = requestAnimationFrame(() => {
-        raf = 0;
-        const nx = (e.clientX / window.innerWidth  - .5) * 2;
-        const ny = (e.clientY / window.innerHeight - .5) * 2;
-        document.documentElement.style.setProperty("--px", nx.toFixed(3));
-        document.documentElement.style.setProperty("--py", ny.toFixed(3));
-        const t = e.target.closest(".gal-panel,.gal-hover");
-        if (t) {
-          const r = t.getBoundingClientRect();
-          t.style.setProperty("--mx", ((e.clientX - r.left) / r.width  * 100).toFixed(1) + "%");
-          t.style.setProperty("--my", ((e.clientY - r.top)  / r.height * 100).toFixed(1) + "%");
-        }
-      });
+    const loop = () => {
+      cx += (tx - cx) * .2;
+      cy += (ty - cy) * .2;
+      light.style.transform = `translate3d(${cx.toFixed(1)}px,${cy.toFixed(1)}px,0)`;
+      loopRaf = requestAnimationFrame(loop);
     };
 
-    const onLeave = () => { cur.classList.remove("on"); shown = false; };
+    const onMove = (e) => {
+      // sidebar = zona mati
+      if (e.target.closest("aside")) {
+        light.classList.remove("on");
+        shown = false;
+        return;
+      }
+
+      tx = e.clientX; ty = e.clientY;
+      if (!shown) {
+        if (!started) { cx = tx; cy = ty; started = true; loopRaf = requestAnimationFrame(loop); }
+        light.classList.add("on");
+        shown = true;
+      }
+      if (reduce) return;
+
+      if (!parRaf) {
+        parRaf = requestAnimationFrame(() => {
+          parRaf = 0;
+          const nx = (tx / window.innerWidth  - .5) * 2;
+          const ny = (ty / window.innerHeight - .5) * 2;
+          document.documentElement.style.setProperty("--px", nx.toFixed(3));
+          document.documentElement.style.setProperty("--py", ny.toFixed(3));
+          const t = e.target.closest(".gal-panel,.gal-hover");
+          if (t) {
+            const r = t.getBoundingClientRect();
+            t.style.setProperty("--mx", ((tx - r.left) / r.width  * 100).toFixed(1) + "%");
+            t.style.setProperty("--my", ((ty - r.top)  / r.height * 100).toFixed(1) + "%");
+          }
+        });
+      }
+    };
+
+    const onLeave = () => { light.classList.remove("on"); shown = false; };
     window.addEventListener("pointermove", onMove, { passive: true });
     document.addEventListener("pointerleave", onLeave);
     window.addEventListener("blur", onLeave);
@@ -213,8 +217,9 @@ export default function App() {
       window.removeEventListener("pointermove", onMove);
       document.removeEventListener("pointerleave", onLeave);
       window.removeEventListener("blur", onLeave);
-      cancelAnimationFrame(raf);
-      cur.remove();
+      cancelAnimationFrame(loopRaf);
+      cancelAnimationFrame(parRaf);
+      light.remove();
     };
   }, []);
 
