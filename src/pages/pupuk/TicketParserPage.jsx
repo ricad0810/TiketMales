@@ -127,7 +127,7 @@ export default function TicketParserPage() {
           <textarea
             value={rawInput}
             onChange={(e) => setRawInput(e.target.value)}
-            placeholder={"Paste teks ticket PIM di sini...\n\nSec. Event : User Asset Access Anomaly\nStage: Propagation\nTactic: XDR UBA (XTA0004)\nTechnique: XDR Asset Anomaly (XT4004)\nCategory : Medium\nStatus Event : InProgress\nWaktu Deteksi : 2026-12-15 14:26:43\nAction : menunggu konfirmasi/tindak lanjut\n..."}
+            placeholder={"Paste teks ticket PIM di sini...\n\nSec. Event : User Asset Access Anomaly\nStage: Propagation\nTactic: XDR UBA (XTA0004)\nTechnique: XDR Asset Anomaly (XT4004)\nCategory : Medium\nStatus Event : InProgress\nWaktu Deteksi : 2026-12-15 14:26:43\n\n===============================\n\nSource IP : \n10.13.19.94\n(Internal)\n\nSource User :\ne05180075\n..."}
             className="w-full min-h-[200px] bg-[#0d1117]/90 border border-slate-700/60 rounded-lg text-slate-300 text-[11px] font-mono p-3 resize-y outline-none leading-relaxed focus:border-blue-500/50 transition-colors"
           />
           {error && (
@@ -214,6 +214,12 @@ export default function TicketParserPage() {
                         const val = ticket[col.key] ?? "-";
                         if (col.key === "severity")     return <td key={col.key} className="px-3 py-2.5 whitespace-nowrap"><SeverityBadge value={val} /></td>;
                         if (col.key === "eventStatus")   return <td key={col.key} className="px-3 py-2.5 whitespace-nowrap"><StatusBadge value={val} /></td>;
+                        if (col.key === "note")          return (
+                          <td key={col.key} title={val}
+                            className={`px-3 py-2.5 whitespace-pre-wrap align-top min-w-[220px] max-w-[320px] ${val === "-" ? "text-slate-700" : "text-slate-300"}`}>
+                            {val}
+                          </td>
+                        );
                         return (
                           <td key={col.key} title={val}
                             className={`px-3 py-2.5 whitespace-nowrap max-w-[180px] overflow-hidden text-ellipsis ${val === "-" ? "text-slate-700" : "text-slate-300"}`}>

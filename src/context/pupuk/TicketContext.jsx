@@ -108,36 +108,30 @@ function parseTicketText(rawInput) {
   const fileName = get(["File name (Malware)", "File Name (Malware)", "File Name"]);
   const fileHash = get(["File Hash (md5/sha256)", "File Hash"]);
 
-  // ===== NOTE =====
+  // ===== NOTE (hanya field yang TIDAK ada di header record) =====
   const detailFields = [
-    "Computer Name", "Event ID", "Logon Type", "App", "Event Outcome",
-    "Login Result", "Authentication name", "Source Geographical Location",
-    "Event Data Service name", "Task",
+    "Computer Name",
+    "Event Data Service name",
+    "Task",
+    "Event Outcome",
+    "Event ID",
+    "Logon Type",
+    "App",
+    "Login Result",
+    "Authentication name",
+    "Source Geographical Location",
   ];
-  const details = detailFields
+  const note = detailFields
     .map((label) => {
       const v = get([label]);
-      return v === "-" ? "" : `${label} : ${v}`;
+      return v === "-" ? "" : `${label} :\n${v}`;
     })
-    .filter(Boolean)
-    .join("\n");
-  const desc = getBlock("Deskripsi Event");
-  const mitigation = getBlock("Mitigasi");
-  const note = [
-    details,
-    desc === "-" ? "" : desc,
-    mitigation === "-" ? "" : `Mitigasi :\n${mitigation}`,
-  ]
     .filter(Boolean)
     .join("\n\n") || "-";
 
   // ===== CREATED BY =====
-  let createdBy = get(["Created By", "Dibuat Oleh", "Analyst"]);
-  if (createdBy === "-") {
-    const lines = raw.split("\n").map((s) => s.trim()).filter(Boolean);
-    const last = lines[lines.length - 1] || "";
-    if (/analyst|admin|soc/i.test(last)) createdBy = last;
-  }
+  // Sengaja dikosongkan supaya diisi manual di Sheets
+  const createdBy = "-";
 
   return {
     eventName,
