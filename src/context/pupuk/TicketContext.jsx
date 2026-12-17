@@ -4,6 +4,18 @@ const TicketContext = createContext(null);
 
 const escLabel = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
+// Samakan ke ejaan opsi yang dipakai di record Sheets (dropdown manual)
+function normStatus(value) {
+  const v = (value || "").trim();
+  if (!v || v === "-") return "-";
+  const k = v.toLowerCase().replace(/[\s_-]+/g, "");
+  if (k.includes("progress")) return "Inprogress";
+  if (k.includes("closed") || k.includes("close")) return "Closed";
+  if (k.includes("pending")) return "Pending";
+  if (k.includes("open")) return "Open";
+  return v;
+}
+
 function parseTicketText(rawInput) {
   const raw = (rawInput || "").replace(/\u00a0/g, " ").trim();
 
@@ -161,7 +173,7 @@ function parseTicketText(rawInput) {
     sourceUsername,
     targetUsername,
     category,
-    eventStatus,
+    eventStatus: normStatus(eventStatus),
     responseTeam: "-",
   };
 }
