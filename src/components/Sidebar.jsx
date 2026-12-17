@@ -5,6 +5,7 @@ const MENU_CONFIG = [
   { name: "KCI",             code: "KCI", disabled: false },
   { name: "DJKI",            code: "DJK", disabled: false },
   { name: "KiT",             code: "KIT", disabled: false },
+  { name: "UNTAR",           code: "UTR", disabled: false },
   { name: "Pupuk Indonesia", code: "PKI", disabled: true  },
 ];
 
@@ -14,6 +15,7 @@ const TENANT_COLOR = {
   KCI:               "#eab308",  // yellow-500
   DJKI:              "#06b6d4",  // cyan-500
   KiT:               "#3b82f6",  // blue-500
+  UNTAR:             "#f43f5e",  // rose-500
   "Pupuk Indonesia": "#64748b",  // slate-500
 };
 
@@ -23,6 +25,7 @@ const TENANT_GRADIENT = {
   KCI:               ["#eab308", "#a16207"],  // yellow-500 → yellow-700
   DJKI:              ["#06b6d4", "#0e7490"],  // cyan-500  → cyan-700
   KiT:               ["#3b82f6", "#1d4ed8"],  // blue-500  → blue-700
+  UNTAR:             ["#f43f5e", "#be123c"],  // rose-500  → rose-700
   "Pupuk Indonesia": ["#64748b", "#334155"],  // slate
 };
 

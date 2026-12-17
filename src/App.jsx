@@ -7,6 +7,8 @@ import DJKIPage from "./pages/djki/DJKITicketParserPage";
 import { TicketProvider as DJKITicketProvider } from "./context/djki/DJKITicketContext";
 import KiTPage from "./pages/kit/KiTTicketParserPage";
 import { TicketProvider as KiTTicketProvider } from "./context/kit/KiTTicketContext";
+import UNTARPage from "./pages/untar/UNTARTicketParserPage";
+import { TicketProvider as UNTARTicketProvider } from "./context/untar/UNTARTicketContext";
 
 function GalaxyCanvas() {
   const ref = useRef(null);
@@ -103,6 +105,8 @@ export default function App() {
         return <DJKITicketProvider><DJKIPage /></DJKITicketProvider>;
       case "KiT":
         return <KiTTicketProvider><KiTPage /></KiTTicketProvider>;
+      case "UNTAR":
+        return <UNTARTicketProvider><UNTARPage /></UNTARTicketProvider>;
       case "Pupuk Indonesia":
         return <PlaceholderPage title="Pupuk Indonesia" />;
       default:
