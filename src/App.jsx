@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import Sidebar from "./components/Sidebar";
 import DashboardPage from "./pages/DashboardPage";
 import KCIPage from "./pages/kci/TicketParserPage";
@@ -118,8 +118,21 @@ function PlaceholderPage({ title }) {
 
 export default function App() {
   const [selected, setSelected] = useState("Dashboard");
+  const [toast, setToast]      = useState(null);
 
-  // Efek "force ring" saat klik + ripple pada tombol
+  const go = useCallback((name) => {
+    setSelected(name);
+    setToast(name === "Dashboard" ? "UPLINK → COMMAND CENTER" : `UPLINK → ${name.toUpperCase()}`);
+  }, []);
+
+  // Toast auto-hilang
+  useEffect(() => {
+    if (!toast) return;
+    const id = setTimeout(() => setToast(null), 1900);
+    return () => clearTimeout(id);
+  }, [toast]);
+
+  // Klik: ripple tombol + force ring
   useEffect(() => {
     const onDown = (e) => {
       const btn = e.target.closest("button");
@@ -144,6 +157,42 @@ export default function App() {
     return () => document.removeEventListener("pointerdown", onDown);
   }, []);
 
+  // Parallax langit + spotlight panel
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let raf = 0;
+    const onMove = (e) => {
+      if (raf) return;
+      raf = requestAnimationFrame(() => {
+        raf = 0;
+        const nx = (e.clientX / window.innerWidth  - .5) * 2;
+        const ny = (e.clientY / window.innerHeight - .5) * 2;
+        document.documentElement.style.setProperty("--px", nx.toFixed(3));
+        document.documentElement.style.setProperty("--py", ny.toFixed(3));
+        const t = e.target.closest(".gal-panel,.gal-hover");
+        if (t) {
+          const r = t.getBoundingClientRect();
+          t.style.setProperty("--mx", ((e.clientX - r.left) / r.width  * 100).toFixed(1) + "%");
+          t.style.setProperty("--my", ((e.clientY - r.top)  / r.height * 100).toFixed(1) + "%");
+        }
+      });
+    };
+    window.addEventListener("pointermove", onMove, { passive: true });
+    return () => { window.removeEventListener("pointermove", onMove); cancelAnimationFrame(raf); };
+  }, []);
+
+  // Shortcut 1–5 ganti tenant (abaikan saat mengetik)
+  useEffect(() => {
+    const KEYS = { "1": "Dashboard", "2": "KCI", "3": "DJKI", "4": "KiT", "5": "UNTAR" };
+    const onKey = (e) => {
+      if (e.target.closest("input,textarea,select,[contenteditable='true']")) return;
+      const name = KEYS[e.key];
+      if (name) { e.preventDefault(); go(name); }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [go]);
+
   const renderPage = () => {
     switch (selected) {
       case "Dashboard": return <DashboardPage />;
@@ -164,18 +213,21 @@ export default function App() {
 
   return (
     <div className="relative min-h-screen">
-      {/* Lapisan galaksi + canvas bintang */}
+      <div className="up-beam" />
       <div className="galaxy-space" />
       <div className="galaxy-planet" />
       <div className="galaxy-moon" />
       <GalaxyCanvas />
       <div className="galaxy-scan" />
 
-      {/* Layout di atas canvas */}
       <div className="relative z-10 flex min-h-screen">
-        <Sidebar selected={selected} setSelected={setSelected} />
-        <div className="flex-1 min-w-0">{renderPage()}</div>
+        <Sidebar selected={selected} setSelected={go} />
+        <div className="flex-1 min-w-0">
+          <div className="gal-page" key={selected}>{renderPage()}</div>
+        </div>
       </div>
+
+      {toast && <div className="up-toast" key={toast}>{toast}</div>}
     </div>
   );
 }

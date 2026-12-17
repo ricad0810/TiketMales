@@ -64,6 +64,7 @@ export default function KiTTicketParserPage() {
             ⚙
           </div>
           <div>
+            <div className="up-crumb mb-1">SYS <span>/</span> TENANT <span>/</span> PARSER</div>
             <div className="gal-star text-[18px] leading-tight">
               SOC Ticket Parser — KiT
             </div>

@@ -223,6 +223,8 @@ export default function Sidebar({ selected, setSelected }) {
     <div className="font-mono text-[9px] text-amber-400 mt-1">ELEVATED</div>
   </div>
 
+  <div className="up-keyhint">TEKAN <b>1–5</b> UNTUK GANTI TENANT</div>
+
   {/* IG LINK */}
   <a
     href="https://www.instagram.com/arizky_501/?utm_source=ig_web_button_share_sheet"

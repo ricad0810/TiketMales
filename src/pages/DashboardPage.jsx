@@ -27,6 +27,23 @@ const LOG_LINES = [
   { t: "22:17:02", sev: "INFO", cls: "text-blue-400",    msg: "SOC analyst acknowledged — ticket 2026/25-04/108 created" },
 ];
 
+// ── Radar ─────────────────────────────────────────────────────────────────────
+function Radar() {
+  return (
+    <div className="up-radar-wrap" aria-hidden="true">
+      <div className="up-radar">
+        <div className="up-radar-cross" />
+        <div className="up-sweep" />
+        <span className="up-blip b1" />
+        <span className="up-blip b2" />
+        <span className="up-blip b3" />
+        <span className="up-core" />
+      </div>
+      <div className="up-radar-cap">SCANNING · SEKTOR 7</div>
+    </div>
+  );
+}
+
 // ── Terminal Log ──────────────────────────────────────────────────────────────
 function TerminalLog() {
   const [visible, setVisible] = useState(1);
@@ -74,16 +91,29 @@ function StatCard({ value, label, sublabel, topColor }) {
     return () => clearInterval(id);
   }, [value]);
 
+  const ICONS = { "Active Tenants": "🛰", "Total Columns": "▦", "Standby": "◌", "Parse Mode": "⚡" };
+  const SPARKS = {
+    "Active Tenants": "0,17 12,15 24,16 36,10 48,12 60,6 72,8 84,3",
+    "Total Columns":  "0,19 12,14 24,15 36,9 48,12 60,7 72,9 84,2",
+    "Standby":        "0,18 12,18 24,17 36,18 48,16 60,17 72,16 84,16",
+    "Parse Mode":     "0,16 12,12 24,14 36,7 48,11 60,5 72,8 84,2",
+  };
   return (
     <div
-      className="gal-panel gal-hover gal-enter flex-1 min-w-[120px] rounded-lg px-4 py-3.5"
-      style={{ borderTop: `2px solid ${topColor}` }}
+      className="gal-panel gal-hover gal-enter flex-1 min-w-[150px] rounded-lg px-4 py-3.5"
+      style={{ borderTop: `2px solid ${topColor}`, color: topColor }}
     >
-      <div className="font-mono text-2xl font-bold tracking-tight" style={{ color: topColor }}>
-        {typeof value === "number" ? count : value}
+      <div className="up-stat-top">
+        <div className="font-mono text-2xl font-bold tracking-tight" style={{ color: topColor }}>
+          {typeof value === "number" ? count : value}
+        </div>
+        <span className="up-stat-ico">{ICONS[label] || "◆"}</span>
       </div>
       <div className="font-mono text-[10px] text-slate-500 uppercase tracking-widest mt-1">{label}</div>
       {sublabel && <div className="font-mono text-[9px] mt-0.5" style={{ color: topColor + "99" }}>{sublabel}</div>}
+      <svg className="up-spark" viewBox="0 0 84 20" preserveAspectRatio="none" aria-hidden="true">
+        <polyline points={SPARKS[label] || SPARKS["Parse Mode"]} stroke={topColor} />
+      </svg>
     </div>
   );
 }
@@ -123,19 +153,22 @@ export default function DashboardPage() {
         <div className="max-w-[1400px] mx-auto px-6 py-7">
 
           {/* ── Hero ── */}
-          <div className="mb-8">
-            <p className="gal-kicker mb-2">▸ Rebel Operations Center · Sektor 7</p>
-            <h1 className="font-serif text-[32px] font-bold text-slate-100 leading-tight tracking-tight">
-              SOC Ticket<br />
-              <span className="gal-star text-[36px]">Parser System</span>
-            </h1>
-            <div className="gal-saber">
-              <span className="hilt" />
-              <span className="blade" />
+          <div className="up-hero mb-8">
+            <div>
+              <p className="gal-kicker mb-2">▸ Rebel Operations Center · Sektor 7</p>
+              <h1 className="font-serif text-[32px] font-bold text-slate-100 leading-tight tracking-tight">
+                SOC Ticket<br />
+                <span className="gal-star text-[36px]">Parser System</span>
+              </h1>
+              <div className="gal-saber">
+                <span className="hilt" />
+                <span className="blade" />
+              </div>
+              <p className="mt-2.5 font-mono text-[11px] text-slate-600 max-w-md leading-relaxed">
+                Automated ticket parsing → Google Sheets export. <span className="text-[#ffd21f]">Pilih tenant di sidebar</span> untuk memulai misi.
+              </p>
             </div>
-            <p className="mt-2.5 font-mono text-[11px] text-slate-600 max-w-md leading-relaxed">
-              Automated ticket parsing → Google Sheets export. <span className="text-[#ffd21f]">Pilih tenant di sidebar</span> untuk memulai misi.
-            </p>
+            <Radar />
           </div>
 
           {/* ── Stats ── */}
@@ -180,9 +213,14 @@ export default function DashboardPage() {
                       </div>
                       <p className="font-mono text-[9px] text-slate-600 truncate">{t.desc}</p>
                     </div>
-                    {t.status === "ACTIVE" && (
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" />
-                    )}
+                    <div className="shrink-0 flex flex-col items-end gap-1.5">
+                      <div className={`up-sig ${t.status === "ACTIVE" ? "on" : ""}`} aria-hidden="true">
+                        <i /><i /><i /><i />
+                      </div>
+                      {t.status === "ACTIVE" && (
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" style={{ boxShadow: "0 0 8px #34d399" }} />
+                      )}
+                    </div>
                   </div>
                 ))}
               </div>
@@ -201,7 +239,7 @@ export default function DashboardPage() {
             <div className="flex flex-col gap-2.5">
               {STEPS.map((s) => (
                 <div key={s.n} className="flex items-start gap-3.5">
-                  <span className={`font-mono text-[10px] ${s.cls} shrink-0 w-5`}>{s.n}</span>
+                  <span className={`up-proc-n ${s.cls} shrink-0`}>{s.n}</span>
                   <div className={`w-px ${s.bar} self-stretch shrink-0 mt-0.5`} />
                   <span className="font-mono text-[11px] text-slate-300 leading-relaxed">{s.text}</span>
                 </div>
@@ -223,6 +261,29 @@ export default function DashboardPage() {
                 <span className={`font-mono text-[9px] uppercase tracking-wider ${f.cls.split(" ")[0]}`}>{f.label}</span>
               </div>
             ))}
+          </div>
+
+          {/* ── System Integrity ── */}
+          <div className="gal-panel rounded-lg px-5 py-4 mb-5">
+            <div className="flex items-center justify-between mb-3.5">
+              <p className="gal-label text-[10px]">▸ System Integrity</p>
+              <span className="font-mono text-[10px] text-[#6ee6ff] tracking-widest">NOMINAL</span>
+            </div>
+            <div className="up-integrity">
+              {[
+                { n: "UPLINK",      v: 98 },
+                { n: "PARSER",      v: 96 },
+                { n: "SHEETS EXPORT",v: 92 },
+                { n: "THREAT FEED", v: 88 },
+              ].map((x) => (
+                <div key={x.n}>
+                  <div className="up-int-head"><span>{x.n}</span><b>{x.v}%</b></div>
+                  <div className="up-int-track">
+                    <div className="up-int-fill" style={{ width: `${x.v}%` }} />
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
 
           {/* ── Footer ── */}
