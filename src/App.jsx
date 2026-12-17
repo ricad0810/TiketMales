@@ -157,11 +157,37 @@ export default function App() {
     return () => document.removeEventListener("pointerdown", onDown);
   }, []);
 
-  // Parallax langit + spotlight panel
+  // Parallax + spotlight + cursor glow & jejak cahaya
   useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    let raf = 0;
+    if (!window.matchMedia("(hover:hover) and (pointer:fine)").matches) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const cur = document.createElement("div");
+    cur.className = "up-cursor";
+    document.body.appendChild(cur);
+
+    let raf = 0, lastTrail = 0, shown = false;
+
     const onMove = (e) => {
+      // cursor glow langsung responsif (tanpa delay rAF)
+      cur.style.transform = `translate3d(${e.clientX}px,${e.clientY}px,0)`;
+      if (!shown) { cur.classList.add("on"); shown = true; }
+      const hot = !!e.target.closest("button,a,.gal-hover");
+      cur.classList.toggle("hot", hot);
+
+      if (!reduce && !e.target.closest("input,textarea,select")) {
+        const now = performance.now();
+        if (now - lastTrail > 38) {
+          lastTrail = now;
+          const tr = document.createElement("span");
+          tr.className = "up-trail" + (hot ? " gold" : "");
+          tr.style.left = e.clientX + "px";
+          tr.style.top  = e.clientY + "px";
+          document.body.appendChild(tr);
+          setTimeout(() => tr.remove(), 680);
+        }
+      }
+
+      if (reduce) return;
       if (raf) return;
       raf = requestAnimationFrame(() => {
         raf = 0;
@@ -177,8 +203,19 @@ export default function App() {
         }
       });
     };
+
+    const onLeave = () => { cur.classList.remove("on"); shown = false; };
     window.addEventListener("pointermove", onMove, { passive: true });
-    return () => { window.removeEventListener("pointermove", onMove); cancelAnimationFrame(raf); };
+    document.addEventListener("pointerleave", onLeave);
+    window.addEventListener("blur", onLeave);
+
+    return () => {
+      window.removeEventListener("pointermove", onMove);
+      document.removeEventListener("pointerleave", onLeave);
+      window.removeEventListener("blur", onLeave);
+      cancelAnimationFrame(raf);
+      cur.remove();
+    };
   }, []);
 
   // Shortcut 1–5 ganti tenant (abaikan saat mengetik)

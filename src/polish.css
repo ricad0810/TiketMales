@@ -129,3 +129,38 @@ button:hover::after{transform:translateX(120%)}
   .up-radar{width:104px;height:104px}
   .up-toast{left:14px;right:14px;bottom:14px;justify-content:center}
 }
+
+/* ---- Cursor glow + jejak cahaya ---- */
+.up-cursor{
+  position:fixed;left:0;top:0;width:26px;height:26px;margin:-13px 0 0 -13px;
+  z-index:97;pointer-events:none;border-radius:50%;
+  border:1px solid rgba(110,230,255,.75);
+  background:radial-gradient(circle,rgba(255,255,255,.9) 0%,rgba(110,230,255,.55) 35%,rgba(45,140,255,.12) 70%,transparent 100%);
+  box-shadow:0 0 18px rgba(110,230,255,.75),0 0 42px rgba(45,140,255,.35);
+  mix-blend-mode:screen;opacity:0;
+  transition:opacity .25s,width .2s,height .2s,margin .2s,border-color .2s,box-shadow .2s;
+  will-change:transform;
+}
+.up-cursor.on{opacity:1}
+.up-cursor.hot{
+  width:40px;height:40px;margin:-20px 0 0 -20px;border-color:rgba(255,210,31,.9);
+  box-shadow:0 0 24px rgba(255,210,31,.8),0 0 50px rgba(255,120,0,.28);
+}
+.up-cursor::after{
+  content:"";position:absolute;inset:-9px;border:1px dashed rgba(110,230,255,.35);
+  border-radius:50%;animation:upSpin 6s linear infinite;
+}
+.up-cursor.hot::after{border-color:rgba(255,210,31,.55)}
+.up-trail{
+  position:fixed;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;
+  pointer-events:none;z-index:96;
+  background:radial-gradient(circle,#fff,rgba(110,230,255,.8) 45%,transparent 75%);
+  box-shadow:0 0 12px rgba(110,230,255,.8);
+  animation:upTrail .65s ease-out forwards;will-change:transform,opacity;
+}
+.up-trail.gold{
+  background:radial-gradient(circle,#fff,rgba(255,210,31,.85) 45%,transparent 75%);
+  box-shadow:0 0 12px rgba(255,210,31,.8);
+}
+@keyframes upTrail{0%{opacity:.95;transform:scale(1)}100%{opacity:0;transform:scale(.15) translateY(-14px)}}
+@media (hover:none),(pointer:coarse){.up-cursor,.up-trail{display:none!important}}
