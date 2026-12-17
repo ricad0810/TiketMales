@@ -75,12 +75,21 @@ export default function Sidebar({ selected, setSelected }) {
       >
         {/* ── Logo ── */}
         <div className="px-4 pt-5 pb-3.5 border-b border-slate-800">
-          <div className="flex items-center gap-2 mb-3">
-            <span className="w-2 h-2 rounded-full bg-blue-400 animate-pulse" />
-            <span className="font-mono text-[9px] text-blue-400 tracking-[.2em] uppercase">Online</span>
+          <div className="flex items-center justify-between mb-3">
+            <div className="flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-[#6ee6ff] animate-pulse" style={{ boxShadow: "0 0 10px #6ee6ff" }} />
+              <span className="gal-label text-[9px]">Uplink Online</span>
+            </div>
+            <svg className="gal-emblem w-7 h-7" viewBox="0 0 100 100" aria-hidden="true">
+              <circle cx="50" cy="50" r="46" fill="none" stroke="currentColor" strokeWidth="3.5"/>
+              <path d="M50 11 L56.5 43 L85 29 L60.5 50 L85 71 L56.5 57 L50 89 L43.5 57 L15 71 L39.5 50 L15 29 L43.5 43 Z" fill="currentColor"/>
+              <circle cx="50" cy="50" r="5" fill="#050a18"/>
+            </svg>
           </div>
-          <div className="font-serif text-base font-bold text-slate-100 mb-0.5">
-            SOC Parser
+          <div className="gal-star text-[17px] leading-tight mb-0.5">SOC PARSER</div>
+          <div className="gal-saber" style={{ margin: "10px 0 8px" }}>
+            <span className="hilt" />
+            <span className="blade" />
           </div>
           <div className="font-mono text-[9px] text-slate-600">
             Ticket → Google Sheets
@@ -91,8 +100,8 @@ export default function Sidebar({ selected, setSelected }) {
         </div>
 
         {/* ── Section Label ── */}
-        <div className="px-4 pt-3 pb-1.5 font-mono text-[9px] text-slate-700 uppercase tracking-[.2em]">
-          ▸ Tenant Node
+        <div className="px-4 pt-3 pb-1.5 gal-label text-[9px]">
+          ▸ Tenant Node · Sektor 7
         </div>
 
         {/* ── Nav ── */}
@@ -208,7 +217,7 @@ export default function Sidebar({ selected, setSelected }) {
     <div className="h-0.5 bg-slate-800 rounded-full overflow-hidden">
       <div
         className="h-full rounded-full"
-        style={{ width: "62%", background: "linear-gradient(90deg, #60a5fa, #fbbf24)" }}
+        style={{ width: "62%", background: "linear-gradient(90deg, #6ee6ff, #ffd21f 55%, #ff4d5e)", boxShadow: "0 0 12px rgba(255,210,31,.5)" }}
       />
     </div>
     <div className="font-mono text-[9px] text-amber-400 mt-1">ELEVATED</div>
@@ -219,7 +228,7 @@ export default function Sidebar({ selected, setSelected }) {
     href="https://www.instagram.com/arizky_501/?utm_source=ig_web_button_share_sheet"
     target="_blank"
     rel="noopener noreferrer"
-    className="flex items-center justify-center gap-1 font-mono text-[9px] text-slate-500 hover:text-pink-400 transition mb-1"
+    className="gal-hover flex items-center justify-center gap-1 font-mono text-[9px] text-slate-500 hover:text-[#ffd21f] transition mb-1 rounded px-2 py-1"
   >
     {/* SVG IG */}
     <svg
