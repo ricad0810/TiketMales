@@ -13,6 +13,8 @@ import PupukPage from "./pages/pupuk/TicketParserPage";
 import { TicketProvider as PupukTicketProvider } from "./context/pupuk/TicketContext";
 import PKCPage from "./pages/pkc/TicketParserPage";
 import { TicketProvider as PKCTicketProvider } from "./context/pkc/TicketContext";
+import PKTPage from "./pages/pkt/TicketParserPage";
+import { TicketProvider as PKTTicketProvider } from "./context/pkt/TicketContext";
 
 function GalaxyCanvas() {
   const ref = useRef(null);
@@ -223,9 +225,9 @@ export default function App() {
     };
   }, []);
 
-  // Shortcut 1–7 ganti tenant (abaikan saat mengetik)
+  // Shortcut 1–8 ganti tenant (abaikan saat mengetik)
   useEffect(() => {
-    const KEYS = { "1": "Dashboard", "2": "KCI", "3": "DJKI", "4": "KiT", "5": "UNTAR", "6": "Pupuk Iskandar Muda", "7": "Pupuk Kujang-Cikampek" };
+    const KEYS = { "1": "Dashboard", "2": "KCI", "3": "DJKI", "4": "KiT", "5": "UNTAR", "6": "Pupuk Iskandar Muda", "7": "Pupuk Kujang-Cikampek", "8": "Pupuk Kaltim-Kalimantan" };
     const onKey = (e) => {
       if (e.target.closest("input,textarea,select,[contenteditable='true']")) return;
       const name = KEYS[e.key];
@@ -250,6 +252,8 @@ export default function App() {
         return <PupukTicketProvider><PupukPage /></PupukTicketProvider>;
       case "Pupuk Kujang-Cikampek":
         return <PKCTicketProvider><PKCPage /></PKCTicketProvider>;
+      case "Pupuk Kaltim-Kalimantan":
+        return <PKTTicketProvider><PKTPage /></PKTTicketProvider>;
       default:
         return <DashboardPage />;
     }

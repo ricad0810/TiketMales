@@ -8,6 +8,7 @@ const MENU_CONFIG = [
   { name: "UNTAR",           code: "UTR", disabled: false },
   { name: "Pupuk Iskandar Muda", code: "PIM", disabled: false },
   { name: "Pupuk Kujang-Cikampek", code: "PKC", disabled: false },
+  { name: "Pupuk Kaltim-Kalimantan", code: "PKT", disabled: false },
 ];
 
 // Warna utama (solid) untuk active state & hover text
@@ -19,6 +20,7 @@ const TENANT_COLOR = {
   UNTAR:             "#f43f5e",  // rose-500
   "Pupuk Iskandar Muda": "#34d399", // emerald-400
   "Pupuk Kujang-Cikampek": "#a78bfa", // violet-400
+  "Pupuk Kaltim-Kalimantan": "#fb923c", // orange-400
 };
 
 // Gradient dari-ke untuk hover glow sweep & active background
@@ -30,6 +32,7 @@ const TENANT_GRADIENT = {
   UNTAR:             ["#f43f5e", "#be123c"],  // rose-500  → rose-700
   "Pupuk Iskandar Muda": ["#34d399", "#047857"], // emerald
   "Pupuk Kujang-Cikampek": ["#a78bfa", "#6d28d9"], // violet
+  "Pupuk Kaltim-Kalimantan": ["#fb923c", "#c2410c"], // orange
 };
 
 export default function Sidebar({ selected, setSelected }) {
@@ -226,7 +229,7 @@ export default function Sidebar({ selected, setSelected }) {
     <div className="font-mono text-[9px] text-amber-400 mt-1">ELEVATED</div>
   </div>
 
-  <div className="up-keyhint">TEKAN <b>1–7</b> UNTUK GANTI TENANT</div>
+  <div className="up-keyhint">TEKAN <b>1–8</b> UNTUK GANTI TENANT</div>
 
   {/* IG LINK */}
   <a
