@@ -115,7 +115,7 @@ export default function TicketParserPage() {
             <span className="shrink-0">💡</span>
             <span>
               <span className="text-blue-200 font-bold">Cara copy ke Google Sheets:</span><br />
-              • <span className="text-blue-400 font-bold">⎘ Copy Semua ke Sheets</span> → buka Google Sheets → klik sel <span className="text-blue-400 font-bold">A1</span> → <span className="text-blue-400 font-bold">Ctrl+V</span> (paste dengan header 30 kolom).<br />
+              • <span className="text-blue-400 font-bold">⎘ Copy Semua ke Sheets</span> → buka Google Sheets → klik sel <span className="text-blue-400 font-bold">A1</span> → <span className="text-blue-400 font-bold">Ctrl+V</span> (paste dengan header {columns.length} kolom).<br />
               • <span className="text-blue-400 font-bold">⎘</span> per baris → paste di baris kosong pada sheet yang sudah ada header.
             </span>
           </div>

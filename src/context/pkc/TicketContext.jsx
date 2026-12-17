@@ -105,7 +105,7 @@ function parseTicketText(rawInput) {
   // ===== FILE / HASH =====
   const filePath = get(["File Path"]);
   const fileName = get(["File name (Malware)", "File Name (Malware)", "File Name"]);
-  const fileHash = get(["File Hash (md5/sha256)", "File Hash"]);
+  // "File Hash" di sheet hanya judul grup untuk SHA256/SHA1/MD5 — bukan kolom tersendiri
   const sha256 = get(["SHA256"]);
   const sha1 = get(["SHA1"]);
   const md5 = get(["MD5"]);
@@ -122,6 +122,8 @@ function parseTicketText(rawInput) {
     "Request Method",
     "Response Code",
     "Response Content Type",
+    "URL",
+    "Process Name",
     "Computer Name",
     "Event ID",
     "Logon Type",
@@ -161,7 +163,6 @@ function parseTicketText(rawInput) {
     destinationPort,
     filePath,
     fileName,
-    fileHash,
     sha256,
     sha1,
     md5,
@@ -195,7 +196,6 @@ const COLUMNS = [
   { key: "destinationPort",          label: "Destination Port" },
   { key: "filePath",                 label: "File Path" },
   { key: "fileName",                 label: "File name (Malware)" },
-  { key: "fileHash",                 label: "File Hash" },
   { key: "sha256",                   label: "SHA256" },
   { key: "sha1",                     label: "SHA1" },
   { key: "md5",                      label: "MD5" },
