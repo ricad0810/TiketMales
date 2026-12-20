@@ -1,5 +1,6 @@
 import { useState, useCallback } from "react";
 import { useDJKITicket } from "../../context/djki/DJKITicketContext";
+import OptionSelect from "../../components/OptionSelect";
 
 const SEVERITY_COLOR = {
   high:     { bg: "#fee2e2", text: "#991b1b", border: "#fca5a5" },
@@ -39,7 +40,7 @@ function StatusBadge({ value }) {
 }
 
 export default function DJKITicketParserPage() {
-  const { tickets, rawInput, setRawInput, error, addTicket, removeTicket, clearAll, exportToCSV, columns } = useDJKITicket();
+  const { tickets, rawInput, setRawInput, error, addTicket, removeTicket, updateTicket, clearAll, exportToCSV, columns } = useDJKITicket();
   const [copiedAll, setCopiedAll] = useState(false);
   const [copiedRow, setCopiedRow] = useState(null);
 
@@ -304,7 +305,7 @@ const copyRow = useCallback((ticket, idx) => {
         key={col.key}
         className="px-3 py-2.5 whitespace-nowrap align-top"
       >
-        <SeverityBadge value={val} />
+        <OptionSelect columnKey="severity" value={val} onChange={(v) => updateTicket(idx, col.key, v)} ariaLabel="Pilih Severity" />
       </td>
     );
   }
@@ -315,7 +316,7 @@ const copyRow = useCallback((ticket, idx) => {
         key={col.key}
         className="px-3 py-2.5 whitespace-nowrap align-top"
       >
-        <StatusBadge value={val} />
+        <OptionSelect columnKey="eventStatus" value={val} onChange={(v) => updateTicket(idx, col.key, v)} ariaLabel="Pilih Event Status" />
       </td>
     );
   }

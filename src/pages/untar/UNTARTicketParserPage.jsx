@@ -1,5 +1,6 @@
 import { useState, useCallback } from "react";
 import { useUNTARTicket } from "../../context/untar/UNTARTicketContext";
+import OptionSelect from "../../components/OptionSelect";
 
 const RISK_COLOR = {
   high:     { bg: "bg-red-950/60",     text: "text-red-400",     border: "border-red-500/40"     },
@@ -57,6 +58,7 @@ export default function UNTARTicketParserPage() {
     error,
     addTicket,
     removeTicket,
+    updateTicket,
     clearAll,
     exportToCSV,
     columns,
@@ -329,7 +331,7 @@ export default function UNTARTicketParserPage() {
                         if (col.key === "riskCategory") {
                           return (
                             <td key={col.key} className="px-3 py-2.5 whitespace-nowrap align-top">
-                              <RiskBadge value={val} />
+                              <OptionSelect columnKey="riskCategory" value={val} onChange={(v) => updateTicket(idx, col.key, v)} ariaLabel="Pilih Risk Category" />
                             </td>
                           );
                         }
@@ -337,7 +339,7 @@ export default function UNTARTicketParserPage() {
                         if (col.key === "eventStatus") {
                           return (
                             <td key={col.key} className="px-3 py-2.5 whitespace-nowrap align-top">
-                              <StatusBadge value={val} />
+                              <OptionSelect columnKey="eventStatus" value={val} onChange={(v) => updateTicket(idx, col.key, v)} ariaLabel="Pilih Event Status" />
                             </td>
                           );
                         }

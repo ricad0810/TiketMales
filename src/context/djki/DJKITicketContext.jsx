@@ -377,6 +377,11 @@ export function TicketProvider({ children }) {
     setTickets((prev) => prev.filter((_, i) => i !== index));
   }, []);
 
+  // Dropdown Severity / Event Status: update value baris tanpa re-parse
+  const updateTicket = useCallback((index, key, value) => {
+    setTickets((prev) => prev.map((t, i) => (i === index ? { ...t, [key]: value } : t)));
+  }, []);
+
   const clearAll = useCallback(() => { setTickets([]); }, []);
 
   const exportToCSV = useCallback(() => {
@@ -393,7 +398,7 @@ export function TicketProvider({ children }) {
   }, [tickets]);
 
   return (
-    <DJKITicketContext.Provider value={{ tickets, rawInput, setRawInput, error, addTicket, removeTicket, clearAll, exportToCSV, columns: COLUMNS }}>
+    <DJKITicketContext.Provider value={{ tickets, rawInput, setRawInput, error, addTicket, removeTicket, updateTicket, clearAll, exportToCSV, columns: COLUMNS }}>
       {children}
     </DJKITicketContext.Provider>
   );

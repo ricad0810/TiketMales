@@ -276,6 +276,11 @@ export function TicketProvider({ children }) {
     setTickets((prev) => prev.filter((_, i) => i !== index));
   }, []);
 
+  // Dropdown Severity / Status Ticketing: update value baris tanpa re-parse
+  const updateTicket = useCallback((index, key, value) => {
+    setTickets((prev) => prev.map((t, i) => (i === index ? { ...t, [key]: value } : t)));
+  }, []);
+
   const clearAll = useCallback(() => {
     setTickets([]);
   }, []);
@@ -309,6 +314,7 @@ export function TicketProvider({ children }) {
         error,
         addTicket,
         removeTicket,
+        updateTicket,
         clearAll,
         exportToCSV,
         columns: COLUMNS,

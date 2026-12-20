@@ -1,5 +1,6 @@
 import { useState, useCallback } from "react";
 import { useTicket } from "../../context/kci/TicketContext";
+import OptionSelect from "../../components/OptionSelect";
 
 const SEVERITY_COLOR = {
   high:     { bg: "bg-red-950/60",    text: "text-red-400",    border: "border-red-500/40"    },
@@ -30,7 +31,7 @@ function StatusBadge({ value }) {
 }
 
 export default function TicketParserPage() {
-  const { tickets, rawInput, setRawInput, error, addTicket, removeTicket, clearAll, exportToCSV, columns } = useTicket();
+  const { tickets, rawInput, setRawInput, error, addTicket, removeTicket, updateTicket, clearAll, exportToCSV, columns } = useTicket();
   const [copiedAll, setCopiedAll] = useState(false);
   const [copiedRow, setCopiedRow] = useState(null);
 
@@ -212,8 +213,16 @@ export default function TicketParserPage() {
                       <td className="px-3 py-2.5 text-slate-600 font-bold">{idx + 1}</td>
                       {columns.map((col) => {
                         const val = ticket[col.key] ?? "-";
-                        if (col.key === "severity")       return <td key={col.key} className="px-3 py-2.5 whitespace-nowrap"><SeverityBadge value={val} /></td>;
-                        if (col.key === "statusTicketing") return <td key={col.key} className="px-3 py-2.5 whitespace-nowrap"><StatusBadge value={val} /></td>;
+                        if (col.key === "severity")       return (
+                          <td key={col.key} className="px-3 py-2.5 whitespace-nowrap">
+                            <OptionSelect columnKey="severity" value={val} onChange={(v) => updateTicket(idx, col.key, v)} ariaLabel="Pilih Severity" />
+                          </td>
+                        );
+                        if (col.key === "statusTicketing") return (
+                          <td key={col.key} className="px-3 py-2.5 whitespace-nowrap">
+                            <OptionSelect columnKey="statusTicketing" value={val} onChange={(v) => updateTicket(idx, col.key, v)} ariaLabel="Pilih Status Ticketing" />
+                          </td>
+                        );
                         return (
                           <td key={col.key} title={val}
                             className={`px-3 py-2.5 whitespace-nowrap max-w-[180px] overflow-hidden text-ellipsis ${val === "-" ? "text-slate-700" : "text-slate-300"}`}>
