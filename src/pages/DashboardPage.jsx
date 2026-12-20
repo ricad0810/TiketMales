@@ -8,7 +8,7 @@ const TENANTS = [
   { name: "Pupuk Iskandar Muda", icon: "🌱", color: "text-emerald-400 border-emerald-400", accent: "#34d399", desc: "PT Pupuk Iskandar Muda", cols: 30, status: "ACTIVE" },
   { name: "Pupuk Kujang-Cikampek", icon: "🏭", color: "text-violet-400 border-violet-400", accent: "#a78bfa", desc: "PT Pupuk Kujang-Cikampek", cols: 29, status: "ACTIVE" },
   { name: "Pupuk Kaltim-Kalimantan", icon: "🛢", color: "text-orange-400 border-orange-400", accent: "#fb923c", desc: "PT Pupuk Kalimantan Timur", cols: 27, status: "ACTIVE" },
-  { name: "Pupuk Petromikia-Gresik", icon: "⚗️", color: "text-teal-400 border-teal-400", accent: "#2dd4bf", desc: "PT Petrokimia Gresik", cols: 26, status: "ACTIVE" },
+  { name: "Pupuk Petrokimia-Gresik", icon: "⚗️", color: "text-teal-400 border-teal-400", accent: "#2dd4bf", desc: "PT Petrokimia Gresik", cols: 26, status: "ACTIVE" },
 ];
 
 const STEPS = [
@@ -16,7 +16,7 @@ const STEPS = [
   { n: "02", cls: "text-sky-300",   bar: "bg-sky-300/20",   text: "Paste teks ticket SOC lengkap ke textarea" },
   { n: "03", cls: "text-amber-400", bar: "bg-amber-400/20", text: "Klik + Parse Ticket — semua field terisi otomatis" },
   { n: "04", cls: "text-emerald-400", bar: "bg-emerald-400/20", text: "⎘ Copy Semua ke Sheets → Google Sheets → A1 → Ctrl+V" },
-  { n: "05", cls: "text-violet-400", bar: "bg-violet-400/20", text: "Isi kolom manual (Response Time, Ticket ID) di Sheets" },
+  { n: "05", cls: "text-violet-400", bar: "bg-violet-400/20", text: "Isi kolom manual (Created By) di Sheets" },
 ];
 
 const LOG_LINES = [

@@ -126,10 +126,8 @@ function parseTicketUNTAR(raw, defaultCreatedBy = "") {
 
   const signature = getMultiBlock(raw, /(?:^|\n)\s*Signature\s*:/i);
 
-  const createdBy =
-    extractFirst(raw, /(?:^|\n)\s*Created\s*By\s*:/i) ||
-    extractFirst(raw, /(?:^|\n)\s*Analyst\s*:/i) ||
-    defaultCreatedBy.trim();
+  // Created By dikosongkan supaya diisi manual di Sheets
+  const createdBy = "-";
 
   const dashboardConsole =
     extractFirst(raw, /(?:^|\n)\s*Dashboard(?:\s*\/?\s*Console)?\s*:/i) ||
@@ -176,24 +174,30 @@ function parseTicketUNTAR(raw, defaultCreatedBy = "") {
     getMultiBlock(raw, /(?:^|\n)\s*Source\s*Host(?:name)?\s*:/i) ||
     getMultiBlock(raw, /(?:^|\n)\s*Hostname\s*:/i);
 
-  // Detail block: Destination Host / URL / URI / Method / Response Code / UserAgent / Payload
+  // Detail block: hanya field yang TIDAK ada di header record UNTAR
   const dstHost      = getMultiBlock(raw, /(?:^|\n)\s*Destination\s*Host\s*:/i);
   const urlVal       = getMultiBlock(raw, /(?:^|\n)\s*URL\s*:/i);
-  const uriVal       = getMultiBlock(raw, /(?:^|\n)\s*URI\s*:/i);
-  const methodVal    = getMultiBlock(raw, /(?:^|\n)\s*Method\s*:/i);
+  const uriVal       = getMultiBlock(raw, /(?:^|\n)\s*(?:Request\s+URI|URI)\s*:?/i);
+  const methodVal    = getMultiBlock(raw, /(?:^|\n)\s*(?:Request\s+Method|Method)\s*:/i);
   const respCodeVal  = getMultiBlock(raw, /(?:^|\n)\s*Response\s*Code\s*:/i);
   const userAgentVal = getMultiBlock(raw, /(?:^|\n)\s*User\s*Agent\s*:/i);
   const payloadVal   = getMultiBlock(raw, /(?:^|\n)\s*Payload\s*:/i);
+  const maliciousVal = getMultiBlock(raw, /(?:^|\n)\s*Malicious\s*Activity\s*:/i);
+  const appVal       = getMultiBlock(raw, /(?:^|\n)\s*App\s*:?/i);
+  const stateVal     = getMultiBlock(raw, /(?:^|\n)\s*State\s*:/i);
 
   const detailParts = [];
   if (dstHost)      detailParts.push(`Destination Host :\n${dstHost}`);
   if (urlVal)       detailParts.push(`URL :\n${urlVal}`);
-  if (methodVal)    detailParts.push(`Method :\n${methodVal}`);
-  if (uriVal)       detailParts.push(`URI :\n${uriVal}`);
+  if (methodVal)    detailParts.push(`Request Method :\n${methodVal}`);
+  if (uriVal)       detailParts.push(`Request URI :\n${uriVal}`);
   if (respCodeVal)  detailParts.push(`Response Code :\n${respCodeVal}`);
   if (userAgentVal) detailParts.push(`User Agent :\n${userAgentVal}`);
   if (payloadVal)   detailParts.push(`Payload :\n${payloadVal}`);
-  const detail = detailParts.join("\n\n");
+  if (maliciousVal) detailParts.push(`Malicious Activity :\n${maliciousVal}`);
+  if (appVal)       detailParts.push(`App :\n${appVal}`);
+  if (stateVal)     detailParts.push(`State :\n${stateVal}`);
+  const detail = detailParts.join("\n\n") || "-";
 
   // Destination IP & Country
   const ipDestination = getMultiBlock(raw, /(?:^|\n)\s*Destination\s*IP\s*:/i, (l) => {

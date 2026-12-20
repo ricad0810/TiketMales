@@ -32,6 +32,57 @@ const getMultiBlock = (label) => {
 
   const join = (arr) => (arr.length ? arr.join("\n") : "-");
 
+  // Note = hanya field yang TIDAK ada di header record KCI
+  const getNoteBlock = (label) => {
+    const re = new RegExp(
+      `(?:^|\\n)\\s*${label}\\s*:?\\s*([\\s\\S]*?)(?=\\n\\s*(?:={3,}|App\\b|State\\b|Log\\s+Source\\b|File\\s+Path\\b|Request\\s+URI|[A-Za-z][A-Za-z0-9 .()\\/_-]{2,}\\s*:)|$)`,
+      "i"
+    );
+    const m = raw.match(re);
+    if (!m) return "-";
+    const lines = m[1].split("\n").map((s) => s.trim()).filter(Boolean);
+    return lines.length ? lines.join("\n") : "-";
+  };
+  const noteFields = [
+    "App",
+    "State",
+    "Malicious Activity",
+    "File Path",
+    "File name",
+    "SHA256",
+    "SHA 256",
+    "SHA 1",
+    "MD5",
+    "Log Source",
+    "Request URI",
+    "URL",
+    "Response Code",
+    "Request Method",
+    "Response Content Type",
+    "User Agent",
+    "Source ASN",
+    "Source Mac",
+    "Destination Mac",
+    "File Size",
+    "Transfer Direction",
+    "File ID",
+    "Detection Score",
+    "Scan Result",
+    "Process Name",
+    "Domain List",
+    "Computer Name",
+    "Event ID",
+    "Logon Type",
+    "Event Outcome",
+  ];
+  const note = noteFields
+    .map((label) => {
+      const v = getNoteBlock(label);
+      return v === "-" ? "" : `${label} :\n${v}`;
+    })
+    .filter(Boolean)
+    .join("\n\n") || "-";
+
   // ===== BASIC =====
   const caseId = get([/Case ID\s*:\s*(.+)/i]);
   const securityEvent = get([/Security Event\s*:\s*(.+)/i]);
@@ -111,7 +162,7 @@ const signature = signatureLines.length
   return {
     alarmsName: securityEvent,
     exploitSignature: signature,
-    createdBy: get([/Created By\s*:\s*(.+)/i, /Analyst\s*:\s*(.+)/i]),
+    createdBy: "-",
     caseId,
     noTiket: get([/No\.?\s*[Tt]iket\s*:\s*(.+)/i]),
     action,
@@ -125,6 +176,7 @@ const signature = signatureLines.length
 
     statusTicketing: statusEvent,
     reason,
+    note,
     severity,
 
     ipSource: join(srcParsed.map((x) => x.ip)),

@@ -54,6 +54,7 @@ export default function DJKITicketParserPage() {
     "countryCodeIpDestination",
     "destinationPort",
     "destinationHost",
+    "noted",
   ];
 
   const body = rows.map((ticket) =>
@@ -92,6 +93,7 @@ const copyRow = useCallback((ticket, idx) => {
     "countryCodeIpDestination",
     "destinationPort",
     "destinationHost",
+    "noted",
   ];
 
   const row = columns.map((c) => {
@@ -174,7 +176,8 @@ const copyRow = useCallback((ticket, idx) => {
               <b className="text-blue-200">Cara copy ke Google Sheets:</b><br />
               • <b className="text-blue-400">⎘ Copy Semua ke Sheets</b> → buka Google Sheets → klik sel <b>A1</b> → <b>Ctrl+V</b>.<br />
               • <b className="text-blue-400">⎘</b> per baris → paste di baris kosong sheet yang sudah ada header.<br />
-              • Kolom <b>Ticket Date &amp; Time, SOC Response Time, DJKI Respond/Response Time, Ticket ID, Log Source</b> diisi manual di Sheets.
+              • Bisa juga paste langsung <b>baris record DJKI</b> (header + baris TSV/CSV) — semua baris ke-parse sekaligus.<br />
+              • <b>Noted</b> hanya berisi field yang <b>tidak ada di header</b> (Action, IP Source, Destination Port, dll. tidak masuk). Kolom <b>Created By</b> diisi manual di Sheets.
             </span>
           </div>
         )}
@@ -185,7 +188,7 @@ const copyRow = useCallback((ticket, idx) => {
           <textarea
             value={rawInput}
             onChange={(e) => setRawInput(e.target.value)}
-            placeholder={"Paste teks ticket DJKI di sini...\n\nSec. Event : Public to Private Exploit Anomaly\nStage : Initial Attempts\nTactic : Initial Access (TA0001)\n..."}
+            placeholder={"Paste teks ticket DJKI atau baris record TSV di sini...\n\nSec. Event : Public to Private Exploit Anomaly\nSignature : CINS Active Threat Intelligence Poor Reputation IP group 53\nCase ID : 20261201-001\nCategory : High\nStatus Event : Closed\nWaktu Deteksi : 2026-12-01 2:30\nSource IP : 40.124.113.145\nDestination IP : 10.1.17.39 (Internal)\nMalicious Activity : VIRUS EICAR-AV-Test\nFile Path : /download/update\nLog Source : modular_sensor\n..."}
             className="w-full min-h-[200px] bg-[#0d1117]/90 border border-slate-700/60 rounded-lg text-slate-300 text-[11px] font-mono p-3 resize-y outline-none leading-relaxed focus:border-blue-500/50 transition-colors"
           />
           {error && (
@@ -215,8 +218,8 @@ const copyRow = useCallback((ticket, idx) => {
             {[
               { label: "Total Tickets", value: tickets.length,                                                                         color: "text-blue-400",    top: "border-t-2 border-blue-400"    },
               { label: "High Severity", value: tickets.filter(t => (t.severity||"").toLowerCase()==="high").length,                    color: "text-red-400",     top: "border-t-2 border-red-400"     },
-              { label: "Closed",        value: tickets.filter(t => (t.statusTicketing||"").toLowerCase().includes("closed")).length,   color: "text-emerald-400", top: "border-t-2 border-emerald-400" },
-              { label: "Open",          value: tickets.filter(t => !(t.statusTicketing||"").toLowerCase().includes("closed")).length,  color: "text-amber-400",   top: "border-t-2 border-amber-400"   },
+              { label: "Closed",        value: tickets.filter(t => (t.eventStatus||"").toLowerCase().includes("closed")).length,      color: "text-emerald-400", top: "border-t-2 border-emerald-400" },
+              { label: "Open",          value: tickets.filter(t => !(t.eventStatus||"").toLowerCase().includes("closed")).length,     color: "text-amber-400",   top: "border-t-2 border-amber-400"   },
             ].map((s) => (
               <div key={s.label} className={`bg-slate-900/70 border border-slate-700/50 rounded-lg px-4 py-3 min-w-[110px] flex-1 ${s.top}`}>
                 <div className={`text-xl font-bold font-mono ${s.color}`}>{s.value}</div>
@@ -292,6 +295,7 @@ const copyRow = useCallback((ticket, idx) => {
     "countryCodeIpDestination",
     "destinationPort",
     "destinationHost",
+    "noted",
   ].includes(col.key);
 
   if (col.key === "severity") {

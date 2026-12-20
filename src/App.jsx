@@ -229,7 +229,7 @@ export default function App() {
 
   // Shortcut 1–9 ganti tenant (abaikan saat mengetik)
   useEffect(() => {
-    const KEYS = { "1": "Dashboard", "2": "KCI", "3": "DJKI", "4": "KiT", "5": "UNTAR", "6": "Pupuk Iskandar Muda", "7": "Pupuk Kujang-Cikampek", "8": "Pupuk Kaltim-Kalimantan", "9": "Pupuk Petromikia-Gresik" };
+    const KEYS = { "1": "Dashboard", "2": "KCI", "3": "DJKI", "4": "KiT", "5": "UNTAR", "6": "Pupuk Iskandar Muda", "7": "Pupuk Kujang-Cikampek", "8": "Pupuk Kaltim-Kalimantan", "9": "Pupuk Petrokimia-Gresik" };
     const onKey = (e) => {
       if (e.target.closest("input,textarea,select,[contenteditable='true']")) return;
       const name = KEYS[e.key];
@@ -256,7 +256,7 @@ export default function App() {
         return <PKCTicketProvider><PKCPage /></PKCTicketProvider>;
       case "Pupuk Kaltim-Kalimantan":
         return <PKTTicketProvider><PKTPage /></PKTTicketProvider>;
-      case "Pupuk Petromikia-Gresik":
+      case "Pupuk Petrokimia-Gresik":
         return <PPGTicketProvider><PPGPage /></PPGTicketProvider>;
       default:
         return <DashboardPage />;

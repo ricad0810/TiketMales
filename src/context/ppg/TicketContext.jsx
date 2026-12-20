@@ -131,6 +131,7 @@ function parseTicketText(rawInput) {
   // Deskripsi Event & Mitigasi sengaja tidak masuk.
   const noteFields = [
     "Action",
+    "State",
     "Destination Host",
     "Destination Mac",
     "Source Mac",
@@ -262,7 +263,7 @@ export function TicketProvider({ children }) {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = "pupuk_petromikia_gresik_tickets.csv";
+    a.download = "pupuk_petrokimia_gresik_tickets.csv";
     a.click();
     URL.revokeObjectURL(url);
   }, [tickets]);

@@ -30,7 +30,7 @@ function parseTicketText(rawInput) {
 
   const getBlock = (label, fallback = "-") => {
     const re = new RegExp(
-      `(?:^|\\n)\\s*${escLabel(label)}\\s*:\\s*([\\s\\S]*?)(?=\\n\\s*(?:={3,}|[A-Za-z][A-Za-z0-9 .()\\/_-]{2,}\\s*:)|$)`,
+      `(?:^|\\n)\\s*${escLabel(label)}\\s*:?\\s*([\\s\\S]*?)(?=\\n\\s*(?:={3,}|App\\b|State\\b|Log\\s+Source\\b|File\\s+Path\\b|Request\\s+URI|[A-Za-z][A-Za-z0-9 .()\\/_-]{2,}\\s*:)|$)`,
       "i"
     );
     const m = raw.match(re);
@@ -113,6 +113,9 @@ function parseTicketText(rawInput) {
 
   // ===== NOTED (hanya field yang TIDAK ada di header record) =====
   const notedFields = [
+    "State",
+    "Request URI",
+    "User Agent",
     "Destination Host",
     "Destination Mac",
     "Source Mac",

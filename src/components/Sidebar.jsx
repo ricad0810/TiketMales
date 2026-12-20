@@ -9,7 +9,7 @@ const MENU_CONFIG = [
   { name: "Pupuk Iskandar Muda", code: "PIM", disabled: false },
   { name: "Pupuk Kujang-Cikampek", code: "PKC", disabled: false },
   { name: "Pupuk Kaltim-Kalimantan", code: "PKT", disabled: false },
-  { name: "Pupuk Petromikia-Gresik", code: "PPG", disabled: false },
+  { name: "Pupuk Petrokimia-Gresik", code: "PPG", disabled: false },
 ];
 
 // Warna utama (solid) untuk active state & hover text
@@ -22,7 +22,7 @@ const TENANT_COLOR = {
   "Pupuk Iskandar Muda": "#34d399", // emerald-400
   "Pupuk Kujang-Cikampek": "#a78bfa", // violet-400
   "Pupuk Kaltim-Kalimantan": "#fb923c", // orange-400
-  "Pupuk Petromikia-Gresik": "#2dd4bf", // teal-400
+  "Pupuk Petrokimia-Gresik": "#2dd4bf", // teal-400
 };
 
 // Gradient dari-ke untuk hover glow sweep & active background
@@ -35,7 +35,7 @@ const TENANT_GRADIENT = {
   "Pupuk Iskandar Muda": ["#34d399", "#047857"], // emerald
   "Pupuk Kujang-Cikampek": ["#a78bfa", "#6d28d9"], // violet
   "Pupuk Kaltim-Kalimantan": ["#fb923c", "#c2410c"], // orange
-  "Pupuk Petromikia-Gresik": ["#2dd4bf", "#0f766e"], // teal
+  "Pupuk Petrokimia-Gresik": ["#2dd4bf", "#0f766e"], // teal
 };
 
 export default function Sidebar({ selected, setSelected }) {

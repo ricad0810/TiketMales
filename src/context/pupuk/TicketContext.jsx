@@ -30,7 +30,7 @@ function parseTicketText(rawInput) {
 
   const getBlock = (label, fallback = "-") => {
     const re = new RegExp(
-      `(?:^|\\n)\\s*${escLabel(label)}\\s*:\\s*([\\s\\S]*?)(?=\\n\\s*(?:={3,}|[A-Za-z][A-Za-z0-9 .()\\/_-]{2,}\\s*:)|$)`,
+      `(?:^|\\n)\\s*${escLabel(label)}\\s*:?\\s*([\\s\\S]*?)(?=\\n\\s*(?:={3,}|App\\b|State\\b|Log\\s+Source\\b|File\\s+Path\\b|Request\\s+URI|[A-Za-z][A-Za-z0-9 .()\\/_-]{2,}\\s*:)|$)`,
       "i"
     );
     const m = raw.match(re);
@@ -129,13 +129,21 @@ function parseTicketText(rawInput) {
     "Event ID",
     "Logon Type",
     "App",
+    "State",
+    "Malicious Activity",
+    "Request URI",
+    "URL",
+    "Response Code",
+    "Request Method",
+    "User Agent",
+    "SHA 1",
     "Login Result",
     "Authentication name",
     "Source Geographical Location",
   ];
   const note = detailFields
     .map((label) => {
-      const v = get([label]);
+      const v = getBlock(label);
       return v === "-" ? "" : `${label} :\n${v}`;
     })
     .filter(Boolean)

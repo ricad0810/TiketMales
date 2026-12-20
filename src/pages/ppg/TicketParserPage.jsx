@@ -72,7 +72,7 @@ export default function TicketParserPage() {
           <div>
             <div className="up-crumb mb-1">SYS <span>/</span> TENANT <span>/</span> PARSER</div>
             <div className="gal-star text-[18px] leading-tight">
-              SOC Ticket Parser — Pupuk Petromikia-Gresik
+              SOC Ticket Parser — Pupuk Petrokimia-Gresik
             </div>
             <div className="text-xs text-slate-500 font-serif">
               PT Petrokimia Gresik
@@ -123,7 +123,7 @@ export default function TicketParserPage() {
 
         {/* ── Input ── */}
         <div className="bg-slate-900/70 border border-slate-700/50 rounded-xl p-5 mb-5">
-          <div className="font-bold text-slate-200 text-[13px] font-serif mb-3">📋 Paste Ticket SOC — Pupuk Petromikia-Gresik</div>
+          <div className="font-bold text-slate-200 text-[13px] font-serif mb-3">📋 Paste Ticket SOC — Pupuk Petrokimia-Gresik</div>
           <textarea
             value={rawInput}
             onChange={(e) => setRawInput(e.target.value)}

@@ -2,211 +2,329 @@ import { createContext, useContext, useState, useCallback } from "react";
 
 const DJKITicketContext = createContext(null);
 
-// ─── helpers ─────────────────────────────────────────────────────────────────
+const escLabel = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-function extractFirst(raw, labelPattern, fallback = "-") {
-  const m = raw.match(labelPattern);
-  if (m && m[1] && m[1].trim()) return m[1].trim();
-  const afterM = raw.match(new RegExp(labelPattern.source.replace(/\(.+\)/, ""), labelPattern.flags));
-  if (!afterM) return fallback;
-  const after = raw.slice(afterM.index + afterM[0].length);
-  for (const line of after.split("\n")) {
-    const t = line.trim();
-    if (!t) continue;
-    if (/^={3,}/.test(t)) break;
-    if (/^[A-Za-z][\w &.]+\s*:/.test(t)) break;
-    return t;
+// Samakan ke ejaan opsi yang dipakai di record Sheets (dropdown manual)
+function normStatus(value) {
+  const v = (value || "").trim();
+  if (!v || v === "-") return "-";
+  const k = v.toLowerCase().replace(/[\s_-]+/g, "");
+  if (k.includes("progress")) return "Inprogress";
+  if (k.includes("closed") || k.includes("close")) return "Closed";
+  if (k.includes("pending")) return "Pending";
+  if (k.includes("open")) return "Open";
+  return v;
+}
+
+function normAction(value) {
+  const v = (value || "").trim();
+  const low = v.toLowerCase();
+  if (low.includes("block") && low.includes("stellar")) return "Block Manual Stellar";
+  if (low.includes("soar")) return "SOAR Action";
+  return v || "-";
+}
+
+// Category / Severity & Event Status tinggal pilih dari opsi yang ada di record
+const SEVERITY_OPTIONS = ["High", "Medium", "Low", "Critical"];
+function normSeverity(value) {
+  const v = (value || "").trim();
+  if (!v || v === "-") return "-";
+  return SEVERITY_OPTIONS.find((opt) => opt.toLowerCase() === v.toLowerCase()) || v;
+}
+
+// ── helpers untuk format teks ticket ─────────────────────────────────────────
+
+function get(raw, labels, fallback = "-") {
+  const list = Array.isArray(labels) ? labels : [labels];
+  for (const label of list) {
+    const re = new RegExp(`(?:^|\\n)\\s*${escLabel(label)}\\s*:\\s*([^\\n]+)`, "i");
+    const m = raw.match(re);
+    if (m && m[1].trim()) return m[1].trim();
   }
   return fallback;
 }
 
-function extractBlock(raw, labelPattern) {
-  const m = raw.match(labelPattern);
-  if (!m) return [];
-  const after = raw.slice(m.index + m[0].length);
-  const lines = after.split("\n");
-  const results = [];
-  for (const line of lines) {
-    const t = line.trim();
-    if (!t) continue;
-    if (/^={3,}/.test(t)) break;
-    if (/^[A-Za-z][\w &.]+\s*:/.test(t)) break;
-    results.push(t);
+// Label + nilai bisa multi-baris. App / Log Source / Request URI sengaja
+// jadi boundary walau tanpa ":" supaya tidak tersedot field sebelumnya.
+function getBlock(raw, labels, fallback = "-") {
+  const list = Array.isArray(labels) ? labels : [labels];
+  const boundary = "(?:={3,}|App\\b|Log\\s+Source\\b|File\\s+Path\\b|File\\s+name\\b|SHA\\s*256\\b|Request\\s+URI|[A-Za-z][A-Za-z0-9 .()\\/_-]{2,}\\s*:)";
+  for (const label of list) {
+    const re = new RegExp(
+      `(?:^|\\n)\\s*${escLabel(label)}\\s*:?\\s*([\\s\\S]*?)(?=\\n\\s*${boundary}|$)`,
+      "i"
+    );
+    const m = raw.match(re);
+    if (!m) continue;
+    const lines = m[1].split("\n").map((s) => s.trim()).filter(Boolean);
+    if (lines.length) return lines.join("\n");
   }
-  return results.filter(Boolean);
+  return fallback;
 }
 
-// ── getMultiBlock: ambil semua nilai dari label, join dengan \n ──────────────
-function getMultiBlock(raw, labelPattern, mapFn = (l) => l) {
-  const lines = extractBlock(raw, labelPattern);
-  const results = lines.map(mapFn).filter(Boolean);
-  return results.length > 0
-  ? results.join("\r\n")
-  : "-";
+function collectIPs(block) {
+  const ips = block.match(/\d{1,3}(?:\.\d{1,3}){3}/g);
+  return ips && ips.length ? ips.join("\n") : "-";
 }
 
-// ─── main parser ─────────────────────────────────────────────────────────────
+function collectLocs(block) {
+  const out = [];
+  for (const line of block.split("\n")) {
+    const m = line.match(/\(([^)]+)\)/);
+    if (m) out.push(m[1].trim());
+  }
+  return out.length ? out.join("\n") : "-";
+}
 
-function parseTicketDJKI(raw) {
-  // ── Alarms Name ──
-  const alarmsName =
-    extractFirst(raw, /Sec\.?\s*Event\s*:\s*(.+)/i) !== "-"
-      ? extractFirst(raw, /Sec\.?\s*Event\s*:\s*(.+)/i)
-      : extractFirst(raw, /Security Event\s*:\s*(.+)/i);
+const TIME_RE = /(\d{4}-\d{2}-\d{2})\s+(\d{1,2}:\d{2}(?::\d{2})?)/;
 
-  // ── Signature (bisa lebih dari satu baris, join \n) ──
-  const signature = getMultiBlock(raw, /Signature\s*:/i);
+function toClock(v) {
+  const m = (v || "").match(TIME_RE);
+  if (m) return m[2].split(":").slice(0, 2).join(":");
+  const c = (v || "").match(/\b(\d{1,2}:\d{2})\b/);
+  return c ? c[1] : "-";
+}
 
-  // ── Created By — manual ──
-  const createdBy = "";
+function toMs(d, t) {
+  const m = `${d} ${t}`.match(TIME_RE);
+  if (!m) return null;
+  const [hh, mm] = m[2].split(":");
+  const dt = new Date(`${m[1]}T${hh.padStart(2, "0")}:${mm.padStart(2, "0")}:00`);
+  return isNaN(dt.getTime()) ? null : dt.getTime();
+}
 
-  // ── Case ID ──
-  const caseId =
-    extractFirst(raw, /Case ID\s*:\s*(.+)/i) !== "-"
-      ? extractFirst(raw, /Case ID\s*:\s*(.+)/i)
-      : extractFirst(raw, /Ticket ID\s*:\s*(.+)/i);
+function dur(fromMs, untilMs) {
+  if (fromMs === null || untilMs === null || untilMs < fromMs) return "-";
+  const diff = Math.round((untilMs - fromMs) / 60000);
+  return `${Math.floor(diff / 60)} Jam ${diff % 60} Menit`;
+}
 
-  // ── Event Time (Date / Time split) ──
-  const waktuDeteksi = extractFirst(raw, /Waktu Deteksi\s*:\s*(.+)/i);
+const NOTE_FIELDS = [
+  "App",
+  "State",
+  "Log Source",
+  "URL",
+  "Request URI",
+  "Response Code",
+  "Request Method",
+  "Response Content Type",
+  "User Agent",
+  "Malicious Activity",
+  "File Path",
+  "File name",
+  "SHA256",
+  "SHA 256",
+  "SHA 1",
+  "MD5",
+  "Destination Mac",
+  "Source Mac",
+  "Source Host",
+  "Source ASN",
+  "File Size",
+  "Transfer Direction",
+  "File ID",
+  "Detection Score",
+  "Scan Result",
+  "Process Name",
+  "Domain List",
+  "Source Reputation",
+  "Computer Name",
+  "Event ID",
+  "Logon Type",
+  "Event Outcome",
+];
+
+function buildNoted(raw) {
+  return NOTE_FIELDS
+    .map((label) => {
+      const v = getBlock(raw, label);
+      return v === "-" ? "" : `${label} :\n${v}`;
+    })
+    .filter(Boolean)
+    .join("\n\n") || "-";
+}
+
+// ── parser format teks ticket ────────────────────────────────────────────────
+
+function parseNarrative(rawInput) {
+  const raw = (rawInput || "").replace(/\u00a0/g, " ").trim();
+
+  // ===== EVENT =====
+  const alarmsName = get(raw, ["Sec. Event", "Security Event", "Alarms Name"]);
+  const signature  = getBlock(raw, ["Signature", "IDS/IPS Signature", "IDS Signature"]);
+  const createdBy  = "-"; // manual di Sheets
+  const caseId     = get(raw, ["Case ID", "Ticket ID", "No. Tiket", "Case ID Tiket"]);
+
+  // ===== EVENT TIME =====
+  const detection = get(raw, ["Waktu Deteksi", "Detection Time", "Event Datetime"]);
   let eventDate = "-", eventTime = "-";
-  if (waktuDeteksi !== "-") {
-    const parts = waktuDeteksi.split(" ");
-    if (parts[0]) eventDate = parts[0];
-    if (parts[1]) eventTime = parts[1];
+  const dm = detection.match(TIME_RE);
+  if (dm) {
+    eventDate = dm[1];
+    eventTime = dm[2].split(":").slice(0, 2).join(":");
   }
 
-  // ── Ticket Date & Time (Date / Time split) — manual ──
-  const ticketDate = "-";
-  const ticketTime = "-";
-
-  // ── SOC Response Time — manual ──
-  const socResponseTime = "-";
-
-  // ── Time Resolution — manual ──
-  const timeResolution = "-";
-
-  // ── Severity ──
-  const severity =
-    extractFirst(raw, /Category\s*:\s*(.+)/i) !== "-"
-      ? extractFirst(raw, /Category\s*:\s*(.+)/i)
-      : extractFirst(raw, /Severity\s*:\s*(.+)/i);
-
-  // ── Event Status ──
-  const eventStatus =
-    extractFirst(raw, /Status Event\s*:\s*(.+)/i) !== "-"
-      ? extractFirst(raw, /Status Event\s*:\s*(.+)/i)
-      : extractFirst(raw, /Status\s*:\s*(.+)/i);
-
-  // ── Action / Noted ──
-  const notedM  = raw.match(/Noted\s*:\s*(.+)/i);
-  const actionM = raw.match(/Action\s*:\s*(.+)/i);
-  let action = "-";
-  if (notedM && notedM[1].trim())        action = notedM[1].trim();
-  else if (actionM && actionM[1].trim()) action = actionM[1].trim();
-
-  // 🔥 NORMALIZATION ACTION
-  const lowerAction = action.toLowerCase();
-  if (lowerAction.includes("block") && lowerAction.includes("stellar")) {
-    action = "Block Manual Stellar";
-  } else if (lowerAction.includes("soar")) {
-    action = "SOAR Action";
+  // ===== TICKET DATE & TIME =====
+  const ticketRaw = get(raw, [
+    "Ticket Date & Time", "Ticket DateTime", "Ticket Datetime",
+    "Waktu Tiket", "Tanggal Tiket",
+  ]);
+  let ticketDate = "-", ticketTime = "-";
+  const tm = ticketRaw.match(TIME_RE);
+  if (tm) {
+    ticketDate = tm[1];
+    ticketTime = tm[2].split(":").slice(0, 2).join(":");
   }
 
-  // ── Source IP (semua, join \n) ──
-  const ipSource = getMultiBlock(raw, /Source IP\s*:/i, (l) => {
-    const m = l.match(/([\d.]+)/);
-    return m ? m[1] : null;
-  });
-
-  // ── Country Code IP Source (semua, join \n) ──
-  let countryCodeIpSource = getMultiBlock(raw, /Source Country\s*:/i);
-  // fallback: ambil dari kurung di blok Source IP
-  if (countryCodeIpSource === "-") {
-    countryCodeIpSource = getMultiBlock(raw, /Source IP\s*:/i, (l) => {
-      const m = l.match(/\(([^)]+)\)/);
-      return m ? m[1].trim() : null;
-    });
+  // ===== SOC RESPONSE TIME =====
+  let socResponseTime = get(raw, ["SOC Response Time"]);
+  if (socResponseTime === "-") {
+    socResponseTime = dur(toMs(eventDate, eventTime), toMs(ticketDate, ticketTime));
   }
 
-  // ── Noted — manual ──
-  const noted = "";
-
-  // ── Destination IP (semua, join \n) ──
-  const ipDestination = getMultiBlock(raw, /Destination IP\s*:/i, (l) => {
-    const m = l.match(/([\d.]+)/);
-    return m ? m[1] : null;
-  });
-
-  // ── Country Code IP Destination (semua, join \n) ──
-  // "(Internal)" bisa muncul sebagai baris tersendiri di blok Destination IP
-  let countryCodeIpDestination = getMultiBlock(raw, /Destination IP\s*:/i, (l) => {
-    const m = l.match(/\(([^)]+)\)/);
-    return m ? m[1].trim() : null;
-  });
-  if (countryCodeIpDestination === "-") {
-    const afterDst = raw.match(/Destination IP\s*:\s*[\n\s\d.]+\(([^)]+)\)/i);
-    if (afterDst) countryCodeIpDestination = afterDst[1].trim();
+  // ===== TIME RESOLUTION =====
+  let timeResolutionTime = toClock(get(raw, ["Time Resolution", "Resolution Time"]));
+  let timeResolutionDuration = get(raw, ["Time Resolution Duration", "Resolution Duration"]);
+  if (timeResolutionDuration === "-") {
+    timeResolutionDuration = dur(
+      toMs(ticketDate, ticketTime),
+      toMs(ticketDate, timeResolutionTime)
+    );
   }
 
-  // ── Destination Port (semua, join \n) ──
-  const destinationPort = getMultiBlock(raw, /Destination Port\s*:/i);
+  // ===== SEVERITY / STATUS / ACTION =====
+  const severity = normSeverity(get(raw, ["Severity", "Category", "Kategori"]));
+  const eventStatus = normStatus(get(raw, ["Status Event", "Event Status", "Status"]));
+  const action = normAction(get(raw, ["Action", "Noted"]));
 
-  // ── Destination Host (semua, join \n) ──
-  const destinationHost = getMultiBlock(raw, /Destination Host\s*:/i);
+  // ===== NETWORK =====
+  const srcBlock = getBlock(raw, "Source IP");
+  const dstBlock = getBlock(raw, "Destination IP");
+  const ipSource      = collectIPs(srcBlock);
+  const ipDestination = collectIPs(dstBlock);
 
-  // ── Threat Category ──
-  const threatCategory =
-    extractFirst(raw, /Threat Category\s*:\s*(.+)/i) !== "-"
-      ? extractFirst(raw, /Threat Category\s*:\s*(.+)/i)
-      : "External";
+  const srcLoc = collectLocs(srcBlock);
+  const dstLoc = collectLocs(dstBlock);
+  const countryCodeIpSource =
+    srcLoc !== "-" ? srcLoc : getBlock(raw, ["Source Country", "Country Code IP Source"]);
+  const countryCodeIpDestination =
+    dstLoc !== "-" ? dstLoc : getBlock(raw, ["Destination Country", "Country Code IP Destination"]);
 
-  // ── Stage / Tactic / Technique / Sub Technique ──
-  const stage        = extractFirst(raw, /Stage\s*:\s*(.+)/i);
-  const tactic       = extractFirst(raw, /Tactic\s*:\s*(.+)/i);
-  const technique    = extractFirst(raw, /Technique\s*:\s*(.+)/i);
-  const subTechnique = extractFirst(raw, /Sub[-\s]?Technique\s*:\s*(.+)/i);
+  const destinationPort = getBlock(raw, ["Destination Port", "Dst Port"]);
+  const destinationHost = getBlock(raw, "Destination Host");
 
-  // ── DJKI Respond Time (Date / Time split) — manual ──
-  const djkiRespondDate = "-";
-  const djkiRespondTime = "-";
+  // ===== THREAT / KILL CHAIN =====
+  const threatCategoryRaw = get(raw, ["Threat Category"]);
+  const threatCategory = threatCategoryRaw !== "-" ? threatCategoryRaw : "External";
+  const stage     = get(raw, "Stage");
+  const tactic    = get(raw, "Tactic");
+  const technique = get(raw, "Technique");
 
-  // ── DJKI Response Time — manual ──
-  const djkiResponseTime = "-";
+  // ===== NOTED (hanya field yang TIDAK ada di header record) =====
+  // Action, Destination Host, Signature, dll. adalah header → tidak masuk.
+  // Deskripsi Event & Mitigasi juga sengaja tidak masuk.
+  const noted = buildNoted(raw);
 
   return {
-    alarmsName,
-    signature,
-    createdBy,
-    caseId,
-    eventDate,
-    eventTime,
-    ticketDate,
-    ticketTime,
-    socResponseTime,
-    timeResolution,
-    severity,
-    eventStatus,
-    action,
-    ipSource,
-    countryCodeIpSource,
-    noted,
-    ipDestination,
-    countryCodeIpDestination,
-    destinationPort,
-    destinationHost,
-    threatCategory,
-    stage,
-    tactic,
-    technique,
-    subTechnique,
-    djkiRespondDate,
-    djkiRespondTime,
-    djkiResponseTime,
+    alarmsName, signature, createdBy, caseId,
+    eventDate, eventTime, ticketDate, ticketTime,
+    socResponseTime, timeResolutionTime, timeResolutionDuration,
+    severity, eventStatus, action,
+    ipSource, countryCodeIpSource, noted,
+    ipDestination, countryCodeIpDestination, destinationPort, destinationHost,
+    threatCategory, stage, tactic, technique,
   };
 }
 
-// ─── column definition ────────────────────────────────────────────────────────
+// ── parser format record Sheets (TSV/CSV, 25 kolom) ──────────────────────────
 
+function splitDelimited(text, delimiter) {
+  const rows = [];
+  let row = [], cur = "", quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (quoted) {
+      if (c === '"') {
+        if (text[i + 1] === '"') { cur += '"'; i++; }
+        else quoted = false;
+      } else cur += c;
+      continue;
+    }
+    if (c === '"') { quoted = true; continue; }
+    if (c === delimiter) { row.push(cur); cur = ""; continue; }
+    if (c === "\n") {
+      row.push(cur);
+      if (row.some((x) => x.trim())) rows.push(row);
+      row = []; cur = "";
+      continue;
+    }
+    cur += c;
+  }
+  if (cur || row.length) {
+    row.push(cur);
+    if (row.some((x) => x.trim())) rows.push(row);
+  }
+  return rows;
+}
+
+function normNotedFromRecord(v) {
+  let s = (v || "").replace(/\r/g, "").trim();
+  if (!s || s === "-") return "-";
+  // Samakan dengan format note tenant lain: "Label :" di atas, nilai di bawah
+  s = s.replace(/^(App|Log Source)\s*$/gm, "$1 :");
+  return s;
+}
+
+function parseRecordRows(raw) {
+  const first = (raw.split("\n")[0] || "").trim();
+  const delimiter = (first.match(/\t/g) || []).length >= 5 ? "\t" : ",";
+  const rows = splitDelimited(raw.replace(/\r/g, ""), delimiter)
+    .filter((r) => r.length >= 20 && !/^Alarms Name/i.test((r[0] || "").trim()));
+
+  return rows.map((c) => {
+    const cell = (i) => (c[i] ?? "").replace(/\r/g, "").trim() || "-";
+    const eventDate = cell(4), eventTime = toClock(cell(5));
+    const ticketDate = cell(6), ticketTime = toClock(cell(7));
+    const timeResolutionTime = toClock(cell(9));
+
+    return {
+      alarmsName: cell(0),
+      signature: cell(1),
+      createdBy: "-", // manual di Sheets, walau record mengisi nama
+      caseId: cell(3),
+      eventDate,
+      eventTime,
+      ticketDate,
+      ticketTime,
+      socResponseTime: cell(8) !== "-" ? cell(8) : dur(toMs(eventDate, eventTime), toMs(ticketDate, ticketTime)),
+      timeResolutionTime,
+      timeResolutionDuration: cell(10) !== "-" ? cell(10) : dur(toMs(ticketDate, ticketTime), toMs(ticketDate, timeResolutionTime)),
+      severity: normSeverity(cell(11)),
+      eventStatus: normStatus(cell(12)),
+      action: normAction(cell(13)),
+      ipSource: cell(14),
+      countryCodeIpSource: cell(15),
+      noted: normNotedFromRecord(cell(16)),
+      ipDestination: cell(17),
+      countryCodeIpDestination: cell(18),
+      destinationPort: cell(19),
+      destinationHost: cell(20),
+      threatCategory: cell(21),
+      stage: cell(22),
+      tactic: cell(23),
+      technique: cell(24),
+    };
+  });
+}
+
+function parseTicketDJKI(rawInput) {
+  const raw = (rawInput || "").replace(/\u00a0/g, " ").trim();
+  const looksLikeRecord = /\t/.test(raw) && /(?:Alarms Name|20\d{6}-\d{3})/.test(raw);
+  return looksLikeRecord ? parseRecordRows(raw) : [parseNarrative(raw)];
+}
+
+// 25 kolom persis sesuai record DJKI
+// (Event Time, Ticket Date & Time, Time Resolution masing-masing 2 sub-kolom)
 const COLUMNS = [
   { key: "alarmsName",               label: "Alarms Name" },
   { key: "signature",                label: "Signature" },
@@ -214,11 +332,11 @@ const COLUMNS = [
   { key: "caseId",                   label: "Case ID" },
   { key: "eventDate",                label: "Event Time - Date" },
   { key: "eventTime",                label: "Event Time - Time" },
-  { key: "eventDate",                label: "Event Time - Date" },
+  { key: "ticketDate",               label: "Ticket Date & Time - Date" },
   { key: "ticketTime",               label: "Ticket Date & Time - Time" },
   { key: "socResponseTime",          label: "SOC Response Time" },
-  { key: "timeResolution",           label: "Time Resolution" },
-  { key: "timeResolution",           label: "Time Resolution" },
+  { key: "timeResolutionTime",       label: "Time Resolution - Time" },
+  { key: "timeResolutionDuration",   label: "Time Resolution - Duration" },
   { key: "severity",                 label: "Severity" },
   { key: "eventStatus",              label: "Event Status" },
   { key: "action",                   label: "Action" },
@@ -233,10 +351,7 @@ const COLUMNS = [
   { key: "stage",                    label: "Stage" },
   { key: "tactic",                   label: "Tactic" },
   { key: "technique",                label: "Technique" },
-  { key: "subTechnique",             label: "Sub Technique" },
 ];
-
-// ─── provider ─────────────────────────────────────────────────────────────────
 
 export function TicketProvider({ children }) {
   const [tickets, setTickets]   = useState([]);
@@ -246,7 +361,11 @@ export function TicketProvider({ children }) {
   const addTicket = useCallback((raw) => {
     try {
       const parsed = parseTicketDJKI(raw);
-      setTickets((prev) => [...prev, parsed]);
+      if (!parsed.length) throw new Error("empty");
+      setTickets((prev) => [
+        ...prev,
+        ...parsed.map((p, i) => ({ ...p, no: prev.length + i + 1 })),
+      ]);
       setRawInput("");
       setError("");
     } catch (e) {
@@ -261,17 +380,17 @@ export function TicketProvider({ children }) {
   const clearAll = useCallback(() => { setTickets([]); }, []);
 
   const exportToCSV = useCallback(() => {
-  const header = COLUMNS.map((c) => `"${c.label}"`).join(",");
-  const rows = tickets.map((t) =>
-    COLUMNS.map((c) => `"${(t[c.key] ?? "-").toString().replace(/"/g, '""')}"`).join(",")
-  );
-  const csv = [header, ...rows].join("\r\n");  // ← CRLF
-  const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });  // ← BOM
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url; a.download = "djki_tickets.csv"; a.click();
-  URL.revokeObjectURL(url);
-}, [tickets]);
+    const header = COLUMNS.map((c) => `"${c.label}"`).join(",");
+    const rows = tickets.map((t) =>
+      COLUMNS.map((c) => `"${(t[c.key] ?? "-").toString().replace(/\"/g, '""')}"`).join(",")
+    );
+    const csv = [header, ...rows].join("\r\n");
+    const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = "djki_tickets.csv"; a.click();
+    URL.revokeObjectURL(url);
+  }, [tickets]);
 
   return (
     <DJKITicketContext.Provider value={{ tickets, rawInput, setRawInput, error, addTicket, removeTicket, clearAll, exportToCSV, columns: COLUMNS }}>

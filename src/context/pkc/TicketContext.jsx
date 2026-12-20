@@ -30,7 +30,7 @@ function parseTicketText(rawInput) {
 
   const getBlock = (label, fallback = "-") => {
     const re = new RegExp(
-      `(?:^|\\n)\\s*${escLabel(label)}\\s*:\\s*([\\s\\S]*?)(?=\\n\\s*(?:={3,}|[A-Za-z][A-Za-z0-9 .()\\/_-]{2,}\\s*:)|$)`,
+      `(?:^|\\n)\\s*${escLabel(label)}\\s*:?\\s*([\\s\\S]*?)(?=\\n\\s*(?:={3,}|App\\b|State\\b|Log\\s+Source\\b|File\\s+Path\\b|Request\\s+URI|[A-Za-z][A-Za-z0-9 .()\\/_-]{2,}\\s*:)|$)`,
       "i"
     );
     const m = raw.match(re);
@@ -125,6 +125,10 @@ function parseTicketText(rawInput) {
   // ===== NOTED (hanya field yang TIDAK ada di header record) =====
   const notedFields = [
     "App",
+    "State",
+    "Malicious Activity",
+    "Request URI",
+    "User Agent",
     "Domain List",
     "Source Host",
     "Destination Host",
@@ -149,8 +153,8 @@ function parseTicketText(rawInput) {
     .filter(Boolean)
     .join("\n\n") || "-";
 
-  // Created By: hanya dari field eksplisit; kalau tidak ada, dikosongkan untuk diisi manual
-  const createdBy = get(["Created By"]);
+  // Created By dikosongkan supaya diisi manual di Sheets
+  const createdBy = "-";
 
   return {
     alarmsName,
