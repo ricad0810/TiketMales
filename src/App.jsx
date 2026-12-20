@@ -5,8 +5,6 @@ import KCIPage from "./pages/kci/TicketParserPage";
 import { TicketProvider } from "./context/kci/TicketContext";
 import DJKIPage from "./pages/djki/DJKITicketParserPage";
 import { TicketProvider as DJKITicketProvider } from "./context/djki/DJKITicketContext";
-import KiTPage from "./pages/kit/KiTTicketParserPage";
-import { TicketProvider as KiTTicketProvider } from "./context/kit/KiTTicketContext";
 import UNTARPage from "./pages/untar/UNTARTicketParserPage";
 import { TicketProvider as UNTARTicketProvider } from "./context/untar/UNTARTicketContext";
 import PupukPage from "./pages/pupuk/TicketParserPage";
@@ -227,9 +225,9 @@ export default function App() {
     };
   }, []);
 
-  // Shortcut 1–9 ganti tenant (abaikan saat mengetik)
+  // Shortcut 1–8 ganti tenant (abaikan saat mengetik)
   useEffect(() => {
-    const KEYS = { "1": "Dashboard", "2": "KCI", "3": "DJKI", "4": "KiT", "5": "UNTAR", "6": "Pupuk Iskandar Muda", "7": "Pupuk Kujang-Cikampek", "8": "Pupuk Kaltim-Kalimantan", "9": "Pupuk Petrokimia-Gresik" };
+    const KEYS = { "1": "Dashboard", "2": "KCI", "3": "DJKI", "4": "UNTAR", "5": "Pupuk Iskandar Muda", "6": "Pupuk Kujang-Cikampek", "7": "Pupuk Kaltim-Kalimantan", "8": "Pupuk Petrokimia-Gresik" };
     const onKey = (e) => {
       if (e.target.closest("input,textarea,select,[contenteditable='true']")) return;
       const name = KEYS[e.key];
@@ -246,8 +244,6 @@ export default function App() {
         return <TicketProvider><KCIPage /></TicketProvider>;
       case "DJKI":
         return <DJKITicketProvider><DJKIPage /></DJKITicketProvider>;
-      case "KiT":
-        return <KiTTicketProvider><KiTPage /></KiTTicketProvider>;
       case "UNTAR":
         return <UNTARTicketProvider><UNTARPage /></UNTARTicketProvider>;
       case "Pupuk Iskandar Muda":

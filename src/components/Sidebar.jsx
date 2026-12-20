@@ -4,7 +4,6 @@ const MENU_CONFIG = [
   { name: "Dashboard",       code: "SYS", disabled: false },
   { name: "KCI",             code: "KCI", disabled: false },
   { name: "DJKI",            code: "DJK", disabled: false },
-  { name: "KiT",             code: "KIT", disabled: false },
   { name: "UNTAR",           code: "UTR", disabled: false },
   { name: "Pupuk Iskandar Muda", code: "PIM", disabled: false },
   { name: "Pupuk Kujang-Cikampek", code: "PKC", disabled: false },
@@ -17,7 +16,6 @@ const TENANT_COLOR = {
   Dashboard:         "#60a5fa",  // blue-400
   KCI:               "#eab308",  // yellow-500
   DJKI:              "#06b6d4",  // cyan-500
-  KiT:               "#3b82f6",  // blue-500
   UNTAR:             "#f43f5e",  // rose-500
   "Pupuk Iskandar Muda": "#34d399", // emerald-400
   "Pupuk Kujang-Cikampek": "#a78bfa", // violet-400
@@ -30,7 +28,6 @@ const TENANT_GRADIENT = {
   Dashboard:         ["#60a5fa", "#3b82f6"],  // blue
   KCI:               ["#eab308", "#a16207"],  // yellow-500 → yellow-700
   DJKI:              ["#06b6d4", "#0e7490"],  // cyan-500  → cyan-700
-  KiT:               ["#3b82f6", "#1d4ed8"],  // blue-500  → blue-700
   UNTAR:             ["#f43f5e", "#be123c"],  // rose-500  → rose-700
   "Pupuk Iskandar Muda": ["#34d399", "#047857"], // emerald
   "Pupuk Kujang-Cikampek": ["#a78bfa", "#6d28d9"], // violet
@@ -232,7 +229,7 @@ export default function Sidebar({ selected, setSelected }) {
     <div className="font-mono text-[9px] text-amber-400 mt-1">ELEVATED</div>
   </div>
 
-  <div className="up-keyhint">TEKAN <b>1–9</b> UNTUK GANTI TENANT</div>
+  <div className="up-keyhint">TEKAN <b>1–8</b> UNTUK GANTI TENANT</div>
 
   {/* SOCIAL LINKS */}
   <div className="flex flex-col gap-1">

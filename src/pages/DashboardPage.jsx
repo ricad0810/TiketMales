@@ -3,7 +3,6 @@ import { useEffect, useState } from "react";
 const TENANTS = [
   { name: "KCI",             icon: "🚆", color: "text-blue-400  border-blue-400",  accent: "#60a5fa", desc: "Kereta Commuter Indonesia",                   cols: 37, status: "ACTIVE" },
   { name: "DJKI",            icon: "🏛",  color: "text-sky-300   border-sky-300",   accent: "#7dd3fc", desc: "Direktorat Jenderal Kekayaan Intelektual", cols: 25, status: "ACTIVE" },
-  { name: "KiT",             icon: "⚙",  color: "text-amber-400 border-amber-400", accent: "#fbbf24", desc: "Krakatau Information Technology",          cols: 23, status: "ACTIVE" },
   { name: "UNTAR",           icon: "🎓", color: "text-rose-400  border-rose-400",  accent: "#f43f5e", desc: "Universitas Tarumanagara",                 cols: 30, status: "ACTIVE" },
   { name: "Pupuk Iskandar Muda", icon: "🌱", color: "text-emerald-400 border-emerald-400", accent: "#34d399", desc: "PT Pupuk Iskandar Muda", cols: 30, status: "ACTIVE" },
   { name: "Pupuk Kujang-Cikampek", icon: "🏭", color: "text-violet-400 border-violet-400", accent: "#a78bfa", desc: "PT Pupuk Kujang-Cikampek", cols: 29, status: "ACTIVE" },
@@ -12,7 +11,7 @@ const TENANTS = [
 ];
 
 const STEPS = [
-  { n: "01", cls: "text-blue-400",  bar: "bg-blue-400/20",  text: "Pilih tenant di sidebar kiri (KCI / DJKI / KiT / dll)" },
+  { n: "01", cls: "text-blue-400",  bar: "bg-blue-400/20",  text: "Pilih tenant di sidebar kiri (KCI / DJKI / UNTAR / dll)" },
   { n: "02", cls: "text-sky-300",   bar: "bg-sky-300/20",   text: "Paste teks ticket SOC lengkap ke textarea" },
   { n: "03", cls: "text-amber-400", bar: "bg-amber-400/20", text: "Klik + Parse Ticket — semua field terisi otomatis" },
   { n: "04", cls: "text-emerald-400", bar: "bg-emerald-400/20", text: "⎘ Copy Semua ke Sheets → Google Sheets → A1 → Ctrl+V" },
@@ -176,8 +175,8 @@ export default function DashboardPage() {
 
           {/* ── Stats ── */}
           <div className="flex gap-2.5 mb-7 flex-wrap">
-            <StatCard value={8}    label="Active Tenants" sublabel="KCI · DJKI · KiT · UNTAR · PIM · PKC · PKT · PPG" topColor="#60a5fa" />
-            <StatCard value={227}  label="Total Columns"  sublabel="across all tenants"      topColor="#fbbf24" />
+            <StatCard value={7}    label="Active Tenants" sublabel="KCI · DJKI · UNTAR · PIM · PKC · PKT · PPG" topColor="#60a5fa" />
+            <StatCard value={204}  label="Total Columns"  sublabel="across all tenants"      topColor="#fbbf24" />
             <StatCard value={0}    label="Standby"        sublabel="semua tenant aktif"   topColor="#64748b" />
             <StatCard value="AUTO" label="Parse Mode"     sublabel="regex engine v2"       topColor="#a78bfa" />
           </div>
