@@ -4,6 +4,14 @@ const TicketContext = createContext(null);
 
 const escLabel = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
+// Category / Severity & Event Status tinggal pilih dari opsi yang ada di record
+const SEVERITY_OPTIONS = ["High", "Medium", "Low", "Critical"];
+function normSeverity(value) {
+  const v = (value || "").trim();
+  if (!v || v === "-") return "-";
+  return SEVERITY_OPTIONS.find((opt) => opt.toLowerCase() === v.toLowerCase()) || v;
+}
+
 // Samakan ke ejaan opsi yang dipakai di record Sheets (dropdown manual)
 function normStatus(value) {
   const v = (value || "").trim();
@@ -67,8 +75,8 @@ function parseTicketText(rawInput) {
   const stage         = get(["Stage"]);
   const tactic        = get(["Tactic"]);
   const technique     = get(["Technique"]);
-  const category      = get(["Category", "Risk Category", "Kategori"]);
-  const eventStatus   = get(["Status Event", "Event Status", "Status"]);
+  const category      = normSeverity(get(["Category", "Severity", "Risk Category", "Kategori"]));
+  const eventStatus   = normStatus(get(["Status Event", "Event Status", "Status", "Status Ticketing"]));
   const logSource     = getBlock(["Log Source"]);
 
   // ===== DATE / TIME =====
@@ -130,7 +138,6 @@ function parseTicketText(rawInput) {
   // ===== NOTE (hanya field yang TIDAK ada di header record) =====
   // Deskripsi Event & Mitigasi sengaja tidak masuk.
   const noteFields = [
-    "Action",
     "State",
     "Destination Host",
     "Destination Mac",

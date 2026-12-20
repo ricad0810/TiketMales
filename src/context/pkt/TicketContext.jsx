@@ -4,6 +4,14 @@ const TicketContext = createContext(null);
 
 const escLabel = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
+// Category / Severity & Event Status tinggal pilih dari opsi yang ada di record
+const SEVERITY_OPTIONS = ["High", "Medium", "Low", "Critical"];
+function normSeverity(value) {
+  const v = (value || "").trim();
+  if (!v || v === "-") return "-";
+  return SEVERITY_OPTIONS.find((opt) => opt.toLowerCase() === v.toLowerCase()) || v;
+}
+
 // Samakan ke ejaan opsi yang dipakai di record Sheets (dropdown manual)
 function normStatus(value) {
   const v = (value || "").trim();
@@ -57,8 +65,8 @@ function parseTicketText(rawInput) {
   const stage = get(["Stage"]);
   const tactic = get(["Tactic"]);
   const technique = get(["Technique"]);
-  const riskCategory = get(["Risk Category", "Category", "Kategori"]);
-  const eventStatus = get(["Status Event", "Event Status", "Status"]);
+  const riskCategory = normSeverity(get(["Risk Category", "Category", "Severity", "Kategori"]));
+  const eventStatus = normStatus(get(["Status Event", "Event Status", "Status", "Status Ticketing"]));
   const logSource = get(["Log Source"]);
 
   // ===== DATE / TIME =====
