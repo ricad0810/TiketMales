@@ -8,6 +8,7 @@ const TENANTS = [
   { name: "Pupuk Kujang-Cikampek", icon: "🏭", color: "text-violet-400 border-violet-400", accent: "#a78bfa", desc: "PT Pupuk Kujang-Cikampek", cols: 29, status: "ACTIVE" },
   { name: "Pupuk Kaltim-Kalimantan", icon: "🛢", color: "text-orange-400 border-orange-400", accent: "#fb923c", desc: "PT Pupuk Kalimantan Timur", cols: 27, status: "ACTIVE" },
   { name: "Pupuk Petrokimia-Gresik", icon: "⚗️", color: "text-teal-400 border-teal-400", accent: "#2dd4bf", desc: "PT Petrokimia Gresik", cols: 26, status: "ACTIVE" },
+  { name: "Rekayasa Industri-Kalibata", icon: "🏭", color: "text-pink-400 border-pink-400", accent: "#f472b6", desc: "PT Rekayasa Industri", cols: 26, status: "ACTIVE" },
 ];
 
 const STEPS = [
@@ -175,8 +176,8 @@ export default function DashboardPage() {
 
           {/* ── Stats ── */}
           <div className="flex gap-2.5 mb-7 flex-wrap">
-            <StatCard value={7}    label="Active Tenants" sublabel="KCI · DJKI · UNTAR · PIM · PKC · PKT · PPG" topColor="#60a5fa" />
-            <StatCard value={204}  label="Total Columns"  sublabel="across all tenants"      topColor="#fbbf24" />
+            <StatCard value={8}    label="Active Tenants" sublabel="KCI · DJKI · UNTAR · PIM · PKC · PKT · PPG · RIK" topColor="#60a5fa" />
+            <StatCard value={230}  label="Total Columns"  sublabel="across all tenants"      topColor="#fbbf24" />
             <StatCard value={0}    label="Standby"        sublabel="semua tenant aktif"   topColor="#64748b" />
             <StatCard value="AUTO" label="Parse Mode"     sublabel="regex engine v2"       topColor="#a78bfa" />
           </div>
