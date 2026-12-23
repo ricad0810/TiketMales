@@ -233,7 +233,7 @@ export default function App() {
 
   // Shortcut 1–9 / 0 / - ganti tenant (abaikan saat mengetik)
   useEffect(() => {
-    const KEYS = { "1": "Dashboard", "2": "KCI", "3": "DJKI", "4": "UNTAR", "5": "Pupuk Iskandar Muda", "6": "Pupuk Kujang-Cikampek", "7": "Pupuk Kaltim-Kalimantan", "8": "Pupuk Petrokimia-Gresik", "9": "Rekayasa Industri-Kalibata", "0": "Pupuk Indonesia-Cibitung", "-": "Pupuk Indonesia-Kemanggisan" };
+    const KEYS = { "1": "Dashboard", "2": "KCI", "3": "DJKI", "4": "UNTAR", "5": "Pupuk Iskandar Muda", "6": "Pupuk Kujang-Cikampek", "7": "Pupuk Kaltim-Kalimantan", "8": "Pupuk Petrokimia-Gresik", "9": "Pupuk Rekayasa Industri-Kalibata", "0": "Pupuk Indonesia-Cibitung", "-": "Pupuk Indonesia-Kemanggisan" };
     const onKey = (e) => {
       if (e.target.closest("input,textarea,select,[contenteditable='true']")) return;
       const name = KEYS[e.key];
@@ -260,7 +260,7 @@ export default function App() {
         return <PKTTicketProvider><PKTPage /></PKTTicketProvider>;
       case "Pupuk Petrokimia-Gresik":
         return <PPGTicketProvider><PPGPage /></PPGTicketProvider>;
-      case "Rekayasa Industri-Kalibata":
+      case "Pupuk Rekayasa Industri-Kalibata":
         return <RekayasaTicketProvider><RekayasaPage /></RekayasaTicketProvider>;
       case "Pupuk Indonesia-Cibitung":
         return <CibitungTicketProvider><CibitungPage /></CibitungTicketProvider>;

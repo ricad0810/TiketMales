@@ -73,10 +73,10 @@ export default function TicketParserPage() {
           <div>
             <div className="up-crumb mb-1">SYS <span>/</span> TENANT <span>/</span> PARSER</div>
             <div className="gal-star text-[18px] leading-tight">
-              SOC Ticket Parser — Rekayasa Industri-Kalibata
+              SOC Ticket Parser — Pupuk Rekayasa Industri-Kalibata
             </div>
             <div className="text-xs text-slate-500 font-serif">
-              PT Rekayasa Industri
+              PT Pupuk Rekayasa Industri
             </div>
           </div>
         </div>
@@ -127,11 +127,11 @@ export default function TicketParserPage() {
 
         {/* ── Input ── */}
         <div className="bg-slate-900/70 border border-slate-700/50 rounded-xl p-5 mb-5">
-          <div className="font-bold text-slate-200 text-[13px] font-serif mb-3">📋 Paste Ticket SOC — Rekayasa Industri-Kalibata</div>
+          <div className="font-bold text-slate-200 text-[13px] font-serif mb-3">📋 Paste Ticket SOC — Pupuk Rekayasa Industri-Kalibata</div>
           <textarea
             value={rawInput}
             onChange={(e) => setRawInput(e.target.value)}
-            placeholder={"Paste teks ticket Rekayasa Industri atau baris record TSV di sini...\n\nSec. Event : IOC AI Offensive IP Match\nStage: Initial Attempts\nTactic: Reconnaissance (TA0043)\nTechnique: Active Scanning (T1595)\nCategory : High\nStatus Event : InProgress\nWaktu Deteksi : 2026-12-19 09:39:11\nAction : Menunggu konfirmasi/tindak lanjut\n\nSource IP : 103.155.224.88\nSource Country : Indonesia\nDestination IP : 192.168.0.159 (Internal)\nDestination Port : 80\nSource Reputation : Good\nApp : IP_Server_Rekind_in_1\nLog Source : modular_sensor\n..."}
+            placeholder={"Paste teks ticket Pupuk Rekayasa Industri-Kalibata atau baris record TSV di sini...\n\nSec. Event : IOC AI Offensive IP Match\nStage: Initial Attempts\nTactic: Reconnaissance (TA0043)\nTechnique: Active Scanning (T1595)\nCategory : High\nStatus Event : InProgress\nWaktu Deteksi : 2026-12-19 09:39:11\nAction : Menunggu konfirmasi/tindak lanjut\n\nSource IP : 103.155.224.88\nSource Country : Indonesia\nDestination IP : 192.168.0.159 (Internal)\nDestination Port : 80\nSource Reputation : Good\nApp : IP_Server_Rekind_in_1\nLog Source : modular_sensor\n..."}
             className="w-full min-h-[200px] bg-[#0d1117]/90 border border-slate-700/60 rounded-lg text-slate-300 text-[11px] font-mono p-3 resize-y outline-none leading-relaxed focus:border-blue-500/50 transition-colors"
           />
           {error && (
@@ -255,7 +255,7 @@ export default function TicketParserPage() {
           <div className="text-center py-14 bg-slate-900/50 border border-dashed border-slate-700/40 rounded-xl">
             <div className="text-4xl mb-3">📄</div>
             <div className="text-[13px] font-bold text-slate-500 font-serif mb-1.5">Belum ada ticket</div>
-            <div className="text-[11px] text-slate-600">Paste teks ticket Rekayasa Industri di atas lalu klik "Parse Ticket"</div>
+            <div className="text-[11px] text-slate-600">Paste teks ticket Pupuk Rekayasa Industri-Kalibata di atas lalu klik "Parse Ticket"</div>
           </div>
         )}
 

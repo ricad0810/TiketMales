@@ -8,7 +8,7 @@ const TENANTS = [
   { name: "Pupuk Kujang-Cikampek", icon: "🏭", color: "text-violet-400 border-violet-400", accent: "#a78bfa", desc: "PT Pupuk Kujang-Cikampek", cols: 29, status: "ACTIVE" },
   { name: "Pupuk Kaltim-Kalimantan", icon: "🛢", color: "text-orange-400 border-orange-400", accent: "#fb923c", desc: "PT Pupuk Kalimantan Timur", cols: 27, status: "ACTIVE" },
   { name: "Pupuk Petrokimia-Gresik", icon: "⚗️", color: "text-teal-400 border-teal-400", accent: "#2dd4bf", desc: "PT Petrokimia Gresik", cols: 26, status: "ACTIVE" },
-  { name: "Rekayasa Industri-Kalibata", icon: "🏭", color: "text-pink-400 border-pink-400", accent: "#f472b6", desc: "PT Rekayasa Industri", cols: 26, status: "ACTIVE" },
+  { name: "Pupuk Rekayasa Industri-Kalibata", icon: "🏭", color: "text-pink-400 border-pink-400", accent: "#f472b6", desc: "PT Pupuk Rekayasa Industri", cols: 26, status: "ACTIVE" },
   { name: "Pupuk Indonesia-Cibitung", icon: "🏭", color: "text-lime-400 border-lime-400", accent: "#a3e635", desc: "PT Pupuk Indonesia (Cibitung)", cols: 29, status: "ACTIVE" },
   { name: "Pupuk Indonesia-Kemanggisan", icon: "🏢", color: "text-fuchsia-400 border-fuchsia-400", accent: "#e879f9", desc: "PT Pupuk Indonesia (Kemanggisan)", cols: 30, status: "ACTIVE" },
 ];

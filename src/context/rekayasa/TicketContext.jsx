@@ -317,7 +317,7 @@ function parseTicketRI(rawInput) {
   return looksLikeRecord ? parseRecordRows(raw) : [parseTicketText(raw)];
 }
 
-// 26 kolom persis sesuai header record Rekayasa Industri-Kalibata
+// 26 kolom persis sesuai header record Pupuk Rekayasa Industri-Kalibata
 // ("File Hash" adalah judul grup untuk SHA 256 / SHA 1 / MD5)
 const COLUMNS = [
   { key: "no",                       label: "No" },
@@ -391,7 +391,7 @@ export function TicketProvider({ children }) {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = "rekayasa_industri_kalibata_tickets.csv";
+    a.download = "pupuk_rekayasa_industri_kalibata_tickets.csv";
     a.click();
     URL.revokeObjectURL(url);
   }, [tickets]);

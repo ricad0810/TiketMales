@@ -92,7 +92,7 @@ export default function TicketParserPage() {
               • <span className="text-blue-400 font-bold">⎘</span> per baris → paste di baris kosong pada sheet yang sudah ada header.<br />
               • Bisa juga paste <span className="text-blue-400 font-bold">baris record TSV/CSV</span> (header + 30 kolom) — semua baris ke-parse sekaligus.<br />
               • <span className="text-blue-400 font-bold">Category</span>, <span className="text-blue-400 font-bold">Severity</span> &amp; <span className="text-blue-400 font-bold">Event Status</span> tinggal pilih dari dropdown di tabel — hasilnya ikut tersalin/ter-export.<br />
-              • <span className="text-blue-400 font-bold">Noted</span> hanya field yang tidak ada di header (Hostname, Method, User Agent, URL, CVE, dll.); field yang punya kolom tetap di kolomnya.
+              • <span className="text-blue-400 font-bold">Noted</span> hanya field yang tidak ada di header (Method, User Agent, URL, CVE, dll.); field yang punya kolom (termasuk Destination Host) tetap di kolomnya.
             </span>
           </div>
         )}
@@ -103,7 +103,7 @@ export default function TicketParserPage() {
           <textarea
             value={rawInput}
             onChange={(e) => setRawInput(e.target.value)}
-            placeholder={"Paste teks ticket Pupuk Indonesia-Kemanggisan atau baris record TSV/CSV di sini...\n\nTenant : Kemanggisan\nSec. Event : Private to Public Exploit Anomaly\nStage: Initial Attempts\nTactic: Initial Access (TA0001)\nTechnique: Exploit Public-Facing Application (T1190)\nCategory : High\nStatus Event : InProgress\nIDS Signature :\nEXPLOIT ThinkPHP < 5.2.x RCE Outbound (CVE-2018-20062)\nWaktu Deteksi : 2026-12-21 09:39:23\n\nSource IP : 10.21.108.51\nSource Country : Internal\nDestination IP : 194.233.84.211\nDestination Country: Singapore\nHostname : vulnlib.vulnapp.id\nMethod : POST\nUser Agent : Mozilla/5.0 ...\nURL : /index.php?s=captcha\nDestination Port : 80\nCVE :\nCVE-2018-20062\nCVE-2020-8515"}
+            placeholder={"Paste teks ticket Pupuk Indonesia-Kemanggisan atau baris record TSV/CSV di sini...\n\nTenant : Kemanggisan\nSec. Event : Private to Public Exploit Anomaly\nStage: Initial Attempts\nTactic: Initial Access (TA0001)\nTechnique: Exploit Public-Facing Application (T1190)\nCategory : High\nStatus Event : InProgress\nIDS Signature :\nEXPLOIT ThinkPHP < 5.2.x RCE Outbound (CVE-2018-20062)\nWaktu Deteksi : 2026-12-21 09:39:23\n\nSource IP : 10.21.108.51\nSource Country : Internal\nDestination IP : 194.233.84.211\nDestination Country: Singapore\nDestination Host : vulnlib.vulnapp.id\nMethod : POST\nUser Agent : Mozilla/5.0 ...\nURL : /index.php?s=captcha\nDestination Port : 80\nCVE :\nCVE-2018-20062\nCVE-2020-8515"}
             className="w-full min-h-[200px] bg-[#0d1117]/90 border border-slate-700/60 rounded-lg text-slate-300 text-[11px] font-mono p-3 resize-y outline-none leading-relaxed focus:border-blue-500/50 transition-colors"
           />
           {error && (
@@ -190,7 +190,8 @@ export default function TicketParserPage() {
                         const val = ticket[col.key] ?? "-";
                         const isMultiLine = [
                           "idsSignature", "tactic", "technique", "logSource", "ipSource",
-                          "countryCodeIpSource", "ipDestination", "destinationCountry", "filePath",
+                          "countryCodeIpSource", "ipDestination", "destinationCountry",
+                          "destinationHost", "filePath",
                         ].includes(col.key);
                         if (col.key === "category") return (
                           <td key={col.key} className="px-3 py-2.5 whitespace-nowrap">

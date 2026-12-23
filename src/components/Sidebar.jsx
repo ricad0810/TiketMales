@@ -9,7 +9,7 @@ const MENU_CONFIG = [
   { name: "Pupuk Kujang-Cikampek", code: "PKC", disabled: false },
   { name: "Pupuk Kaltim-Kalimantan", code: "PKT", disabled: false },
   { name: "Pupuk Petrokimia-Gresik", code: "PPG", disabled: false },
-  { name: "Rekayasa Industri-Kalibata", code: "RIK", disabled: false },
+  { name: "Pupuk Rekayasa Industri-Kalibata", code: "RIK", disabled: false },
   { name: "Pupuk Indonesia-Cibitung", code: "PIC", disabled: false },
   { name: "Pupuk Indonesia-Kemanggisan", code: "PIK", disabled: false },
 ];
@@ -24,7 +24,7 @@ const TENANT_COLOR = {
   "Pupuk Kujang-Cikampek": "#a78bfa", // violet-400
   "Pupuk Kaltim-Kalimantan": "#fb923c", // orange-400
   "Pupuk Petrokimia-Gresik": "#2dd4bf", // teal-400
-  "Rekayasa Industri-Kalibata": "#f472b6", // pink-400
+  "Pupuk Rekayasa Industri-Kalibata": "#f472b6", // pink-400
   "Pupuk Indonesia-Cibitung": "#a3e635", // lime-400
   "Pupuk Indonesia-Kemanggisan": "#e879f9", // fuchsia-400
 };
@@ -39,7 +39,7 @@ const TENANT_GRADIENT = {
   "Pupuk Kujang-Cikampek": ["#a78bfa", "#6d28d9"], // violet
   "Pupuk Kaltim-Kalimantan": ["#fb923c", "#c2410c"], // orange
   "Pupuk Petrokimia-Gresik": ["#2dd4bf", "#0f766e"], // teal
-  "Rekayasa Industri-Kalibata": ["#f472b6", "#be185d"], // pink
+  "Pupuk Rekayasa Industri-Kalibata": ["#f472b6", "#be185d"], // pink
   "Pupuk Indonesia-Cibitung": ["#a3e635", "#4d7c0f"], // lime
   "Pupuk Indonesia-Kemanggisan": ["#e879f9", "#a21caf"], // fuchsia
 };

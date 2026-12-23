@@ -114,14 +114,12 @@ function splitIp(value) {
 // Field ekstra template yang tidak punya kolom di record Kemanggisan → masuk Noted.
 // Deskripsi Event, Mitigasi, Action, dan field yang sudah punya kolom tidak termasuk.
 const NOTE_LABELS = [
-  "Hostname",
   "Host Name",
   "Method",
   "User Agent",
   "URL",
   "Request URI",
   "CVE",
-  "Destination Host",
   "Source Host",
   "Destination Reputation",
   "Source Reputation",
@@ -255,6 +253,7 @@ function parseTicketText(rawInput) {
   if (destinationCountry === "-") {
     destinationCountry = g1(["Destination Country", "Country Code IP Destination", "Country"]);
   }
+  const destinationHost = g1(["Destination Host", "Destination Hostname", "Hostname"]);
   const destinationPort = gb(["Destination Port", "Port Destination", "Dst Port"]);
 
   // ===== FILE / HASH =====
@@ -288,6 +287,7 @@ function parseTicketText(rawInput) {
     noted,
     ipDestination,
     destinationCountry,
+    destinationHost,
     destinationPort,
     filePath,
     fileName,
@@ -300,7 +300,7 @@ function parseTicketText(rawInput) {
   };
 }
 
-// ── parser format record Sheets (TSV/CSV, 30 kolom: No + 29 field) ──────────
+// ── parser format record Sheets (TSV/CSV, 30 kolom field; No opsional) ─────
 function splitDelimited(text, delimiter) {
   const rows = [];
   let row = [], cur = "", quoted = false;
@@ -342,6 +342,8 @@ function isRecordHeader(cells) {
   return false;
 }
 
+const NOTE_LABEL_BY_KEY = new Map(NOTE_LABELS.map((label) => [normKey(label), label]));
+
 // "Label :" di baris sendiri, nilai di bawahnya
 function normNotedFromRecord(v) {
   const s = (v || "").replace(/\r/g, "").trim();
@@ -355,6 +357,10 @@ function normNotedFromRecord(v) {
         const label = line.replace(/\s*:\s*$/, "").trim();
         return `${label} :`;
       }
+      // Label note yang ditulis tanpa titik dua di record (mis. "Event ID",
+      // "Destination Reputation") disamakan ke format "Label :".
+      const known = NOTE_LABEL_BY_KEY.get(normKey(line));
+      if (known) return `${known} :`;
       return line;
     })
     .join("\n")
@@ -370,7 +376,7 @@ function parseRecordRows(raw, delimiter) {
 
   return rows.map((cells) => {
     const rawCell = (i) => ((cells[i] ?? "") + "").replace(/\r/g, "").trim();
-    // Kolom No opsional di depan (record asli kadang tanpa label "No" di header)
+    // Kolom No opsional di depan (record baru tanpa No; tetap dukung record lama ber-No)
     const off = /^\d+$/.test(rawCell(0)) ? 1 : 0;
     const cell = (i) => rawCell(off + i) || "-";
 
@@ -402,15 +408,16 @@ function parseRecordRows(raw, delimiter) {
       noted: normNotedFromRecord(cell(17)),
       ipDestination: cell(18),
       destinationCountry: cell(19),
-      destinationPort: cell(20),
-      filePath: cell(21),
-      fileName: cell(22),
-      sha256: cell(23),
-      sha1: cell(24),
-      md5: cell(25),
-      category: normSeverity(cell(26)),
-      severity: normSeverity(cell(27)),
-      eventStatus: normStatus(cell(28)),
+      destinationHost: cell(20),
+      destinationPort: cell(21),
+      filePath: cell(22),
+      fileName: cell(23),
+      sha256: cell(24),
+      sha1: cell(25),
+      md5: cell(26),
+      category: normSeverity(cell(27)),
+      severity: normSeverity(cell(28)),
+      eventStatus: normStatus(cell(29)),
     };
   });
 }
@@ -438,7 +445,6 @@ function parseTicketKemanggisan(rawInput) {
 // 30 kolom persis sesuai header record Pupuk Indonesia-Kemanggisan
 // ("File Hash" adalah judul grup untuk SHA 256 / SHA 1 / MD5)
 const COLUMNS = [
-  { key: "no",                        label: "No" },
   { key: "alarmsName",                label: "Alarms Name" },
   { key: "idsSignature",              label: "IDS Signature" },
   { key: "createdBy",                 label: "Created By" },
@@ -459,6 +465,7 @@ const COLUMNS = [
   { key: "noted",                     label: "Noted" },
   { key: "ipDestination",             label: "IP Destination" },
   { key: "destinationCountry",        label: "Destination Country" },
+  { key: "destinationHost",           label: "Destination Host" },
   { key: "destinationPort",           label: "Destination Port" },
   { key: "filePath",                  label: "File Path" },
   { key: "fileName",                  label: "File name (Malware)" },
