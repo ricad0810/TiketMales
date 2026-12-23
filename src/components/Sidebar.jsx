@@ -11,6 +11,7 @@ const MENU_CONFIG = [
   { name: "Pupuk Petrokimia-Gresik", code: "PPG", disabled: false },
   { name: "Rekayasa Industri-Kalibata", code: "RIK", disabled: false },
   { name: "Pupuk Indonesia-Cibitung", code: "PIC", disabled: false },
+  { name: "Pupuk Indonesia-Kemanggisan", code: "PIK", disabled: false },
 ];
 
 // Warna utama (solid) untuk active state & hover text
@@ -25,6 +26,7 @@ const TENANT_COLOR = {
   "Pupuk Petrokimia-Gresik": "#2dd4bf", // teal-400
   "Rekayasa Industri-Kalibata": "#f472b6", // pink-400
   "Pupuk Indonesia-Cibitung": "#a3e635", // lime-400
+  "Pupuk Indonesia-Kemanggisan": "#e879f9", // fuchsia-400
 };
 
 // Gradient dari-ke untuk hover glow sweep & active background
@@ -39,6 +41,7 @@ const TENANT_GRADIENT = {
   "Pupuk Petrokimia-Gresik": ["#2dd4bf", "#0f766e"], // teal
   "Rekayasa Industri-Kalibata": ["#f472b6", "#be185d"], // pink
   "Pupuk Indonesia-Cibitung": ["#a3e635", "#4d7c0f"], // lime
+  "Pupuk Indonesia-Kemanggisan": ["#e879f9", "#a21caf"], // fuchsia
 };
 
 export default function Sidebar({ selected, setSelected }) {
@@ -235,7 +238,7 @@ export default function Sidebar({ selected, setSelected }) {
     <div className="font-mono text-[9px] text-amber-400 mt-1">ELEVATED</div>
   </div>
 
-  <div className="up-keyhint">TEKAN <b>1–9 / 0</b> UNTUK GANTI TENANT</div>
+  <div className="up-keyhint">TEKAN <b>1–9 / 0 / -</b> UNTUK GANTI TENANT</div>
 
   {/* SOCIAL LINKS */}
   <div className="flex flex-col gap-1">

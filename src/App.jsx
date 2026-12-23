@@ -19,6 +19,8 @@ import RekayasaPage from "./pages/rekayasa/TicketParserPage";
 import { TicketProvider as RekayasaTicketProvider } from "./context/rekayasa/TicketContext";
 import CibitungPage from "./pages/cibitung/TicketParserPage";
 import { TicketProvider as CibitungTicketProvider } from "./context/cibitung/TicketContext";
+import KemanggisanPage from "./pages/kemanggisan/TicketParserPage";
+import { TicketProvider as KemanggisanTicketProvider } from "./context/kemanggisan/TicketContext";
 
 function GalaxyCanvas() {
   const ref = useRef(null);
@@ -229,9 +231,9 @@ export default function App() {
     };
   }, []);
 
-  // Shortcut 1–9 / 0 ganti tenant (abaikan saat mengetik)
+  // Shortcut 1–9 / 0 / - ganti tenant (abaikan saat mengetik)
   useEffect(() => {
-    const KEYS = { "1": "Dashboard", "2": "KCI", "3": "DJKI", "4": "UNTAR", "5": "Pupuk Iskandar Muda", "6": "Pupuk Kujang-Cikampek", "7": "Pupuk Kaltim-Kalimantan", "8": "Pupuk Petrokimia-Gresik", "9": "Rekayasa Industri-Kalibata", "0": "Pupuk Indonesia-Cibitung" };
+    const KEYS = { "1": "Dashboard", "2": "KCI", "3": "DJKI", "4": "UNTAR", "5": "Pupuk Iskandar Muda", "6": "Pupuk Kujang-Cikampek", "7": "Pupuk Kaltim-Kalimantan", "8": "Pupuk Petrokimia-Gresik", "9": "Rekayasa Industri-Kalibata", "0": "Pupuk Indonesia-Cibitung", "-": "Pupuk Indonesia-Kemanggisan" };
     const onKey = (e) => {
       if (e.target.closest("input,textarea,select,[contenteditable='true']")) return;
       const name = KEYS[e.key];
@@ -262,6 +264,8 @@ export default function App() {
         return <RekayasaTicketProvider><RekayasaPage /></RekayasaTicketProvider>;
       case "Pupuk Indonesia-Cibitung":
         return <CibitungTicketProvider><CibitungPage /></CibitungTicketProvider>;
+      case "Pupuk Indonesia-Kemanggisan":
+        return <KemanggisanTicketProvider><KemanggisanPage /></KemanggisanTicketProvider>;
       default:
         return <DashboardPage />;
     }
