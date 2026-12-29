@@ -120,7 +120,7 @@ export default function TicketParserPage() {
               • <span className="text-blue-400 font-bold">⎘</span> per baris → paste di baris kosong pada sheet yang sudah ada header.<br />
               • Bisa juga paste <span className="text-blue-400 font-bold">baris record TSV/CSV</span> (header + 38 kolom) — semua baris ke-parse sekaligus.<br />
               • <span className="text-blue-400 font-bold">Severity</span> &amp; <span className="text-blue-400 font-bold">Status Ticketing</span> tinggal pilih dari dropdown di tabel — hasilnya ikut tersalin/ter-export.<br />
-              • <span className="text-blue-400 font-bold">Note</span> hanya field yang tidak ada di header; <span className="text-blue-400 font-bold">Keterangan</span> berisi State/App.
+              • <span className="text-blue-400 font-bold">Keterangan</span> menampung semua field template KCI yang tidak ada di header record (State, App, Computer Name, Event ID, dll.); <span className="text-blue-400 font-bold">Note</span> hanya dari field Note.
             </span>
           </div>
         )}

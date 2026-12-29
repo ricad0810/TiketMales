@@ -75,14 +75,17 @@ const normKey = (s) => (s || "").toLowerCase().replace(/[^a-z0-9]+/g, "");
 // Pecah teks ticket menjadi map "Label : nilai" (lanjutan multi-baris ikut labelnya).
 function parseFields(raw) {
   const fields = {};
+  const labels = {};
   let cur = null;
   for (const line of raw.replace(/\r/g, "").split("\n")) {
     if (/^[=\-_*~]{3,}$/.test(line.trim())) { cur = null; continue; }
     const m = line.match(/^\s*([A-Za-z][A-Za-z0-9 .()/_#&+-]{1,70}?)\s*:\s*(.*)$/);
     if (m) {
-      const key = normKey(m[1]);
+      const rawLabel = m[1].trim();
+      const key = normKey(rawLabel);
       if (key && !/^(https?|ftp)$/.test(key)) {
         cur = key;
+        if (!(key in labels)) labels[key] = rawLabel;
         const val = m[2].trim();
         if (!(key in fields)) fields[key] = val;
         else if (val) fields[key] = [fields[key], val].filter(Boolean).join("\n");
@@ -92,6 +95,7 @@ function parseFields(raw) {
     const bare = normKey(line);
     if (bare && BARE_LABEL_KEYS.has(bare)) {
       cur = bare;
+      if (!(cur in labels)) labels[cur] = line.trim();
       if (!(cur in fields)) fields[cur] = "";
       continue;
     }
@@ -99,7 +103,7 @@ function parseFields(raw) {
       fields[cur] = fields[cur] ? `${fields[cur]}\n${line.trim()}` : line.trim();
     }
   }
-  return fields;
+  return { fields, labels };
 }
 
 function cleanLines(v) {
@@ -139,8 +143,7 @@ function parseIpBlock(block) {
   return { ips, locs };
 }
 
-// Field ekstra yang tidak punya kolom di record KCI → masuk Note.
-// App/State masuk Keterangan; Log Source, Signature, Action, dll. sudah punya kolom.
+// Field ekstra yang tidak punya kolom di record KCI → masuk Keterangan (khusus KCI).
 const NOTE_LABELS = [
   "Malicious Activity",
   "File Path",
@@ -173,6 +176,40 @@ const NOTE_LABELS = [
 
 const NOTE_LABEL_BY_KEY = new Map(NOTE_LABELS.map((label) => [normKey(label), label]));
 
+// Semua label yang sudah punya kolom di record KCI (termasuk alias template)
+const HEADER_KEY_SET = new Set([
+  "Alarms Name", "Security Event", "Sec. Event", "Event Name",
+  "Exploit Signature", "Signature", "IDS Signature", "Created By",
+  "Case ID", "Ticket ID", "Case ID Tiket",
+  "No.tiket", "No. Tiket", "No Tiket", "Nomor Tiket",
+  "Action", "Action Type", "Tindakan",
+  "Event Date", "Event Time", "Waktu Deteksi", "Detection Time", "Event Datetime", "Event Date & Time",
+  "Ticket Date & Time", "Ticket Datetime", "Ticket DateTime", "Waktu Tiket", "Tanggal Tiket",
+  "Ticket Date", "Ticket Time",
+  "SOC Response Time", "Time Resolution", "Resolution Time", "Waktu Resolusi",
+  "Time Resolution Duration", "Resolution Duration", "Durasi Resolusi",
+  "Status Ticketing", "Status Event", "Event Status", "Status",
+  "Log Source", "Sumber Log", "Note", "Keterangan",
+  "Severity", "Category", "Kategori",
+  "IP Source", "Source IP", "Country Code IP Source", "Source Country", "Country",
+  "Source IP Reputations", "Source Reputation", "Source Reputations",
+  "Source Port", "Source Host", "Stage", "Tactic", "Technique", "MAC Address",
+  "Domain & Resolve IP", "DNS & Resolve IP", "Domain Resolve IP",
+  "Destination IP", "IP Destination", "Country Code IP Destination", "Destination Country",
+  "Destination Port", "Dst port", "Dst Port",
+  "Destination IP Reputations", "Destination Reputation", "Destination Reputations",
+  "Destination Host", "Threat Category",
+  "Number Failed", "Number Successfull", "Number Successful", "Actual", "Typical",
+].map(normKey));
+
+// Bagian naratif yang bukan field report → jangan masuk Keterangan
+const SECTION_EXCLUDE = new Set([
+  "Deskripsi Event", "Deskripsi", "Description", "Mitigasi", "Mitigation",
+  "Rekomendasi", "Recommendation", "Narasi", "Narrative",
+].map(normKey));
+
+const KETERANGAN_PRIORITY = ["State", "App", ...NOTE_LABELS];
+
 // Label field lain yang bisa muncul tanpa ":" di template
 const BARE_LABEL_KEYS = new Set([
   ...NOTE_LABELS,
@@ -191,25 +228,38 @@ function formatNoteBlocks(blocks) {
   return out.join("\n\n") || "-";
 }
 
-function buildNote(fields) {
+function buildKeterangan(fields, labels) {
   const seen = new Set();
   const blocks = [];
-  for (const label of NOTE_LABELS) {
-    const key = normKey(label);
-    if (seen.has(key)) continue;
+  const add = (key, label) => {
+    if (seen.has(key) || HEADER_KEY_SET.has(key) || SECTION_EXCLUDE.has(key)) return;
     const lines = cleanLines(fields[key]);
-    if (!lines.length) continue;
+    if (!lines.length) return;
     seen.add(key);
     blocks.push({ label, lines });
+  };
+
+  // State/App + field report yang dikenal
+  for (const label of KETERANGAN_PRIORITY) {
+    const key = normKey(label);
+    add(key, NOTE_LABEL_BY_KEY.get(key) || label);
+  }
+  // Field lain yang tidak punya kolom header record → tetap masuk Keterangan
+  for (const [key, val] of Object.entries(fields)) {
+    if (seen.has(key) || HEADER_KEY_SET.has(key) || SECTION_EXCLUDE.has(key)) continue;
+    const lines = cleanLines(val);
+    if (!lines.length) continue;
+    seen.add(key);
+    blocks.push({ label: labels[key] || key, lines });
   }
   return formatNoteBlocks(blocks);
 }
 
 function parseNarrative(rawInput) {
   const raw = (rawInput || "").replace(/\u00a0/g, " ").trim();
-  const fields = parseFields(raw);
-  const g1 = (labels, fb) => getOne(fields, labels, fb);
-  const gb = (labels, fb) => getBlock(fields, labels, fb);
+  const { fields, labels } = parseFields(raw);
+  const g1 = (lbls, fb) => getOne(fields, lbls, fb);
+  const gb = (lbls, fb) => getBlock(fields, lbls, fb);
 
   // ===== BASIC =====
   const alarmsName = g1(["Security Event", "Alarms Name", "Sec. Event", "Event Name"]);
@@ -302,18 +352,14 @@ function parseNarrative(rawInput) {
 
   const logSource = g1(["Log Source", "Sumber Log"]);
 
-  // ===== KETERANGAN (State/App) =====
+  // ===== KETERANGAN (khusus KCI: semua field template yang tidak ada di header) =====
   const explicitKeterangan = gb(["Keterangan"]);
-  const stateRaw = g1(["State"]);
-  const appRaw = g1(["App"]);
-  const reason = [
-    stateRaw !== "-" ? `State : ${stateRaw}` : null,
-    appRaw !== "-" ? `App : ${appRaw}` : null,
-  ].filter(Boolean).join(" ");
-  const keterangan = explicitKeterangan !== "-" ? explicitKeterangan : (reason || "-");
+  const keterangan = explicitKeterangan !== "-"
+    ? explicitKeterangan
+    : buildKeterangan(fields, labels);
 
-  // ===== NOTE (hanya field yang tidak ada di header) =====
-  const note = buildNote(fields);
+  // Note hanya dari field Note eksplisit (kolom Note ada di header record)
+  const note = gb(["Note"]);
 
   const numberFailed = gb(["Number Failed"]);
   const numberSuccessfull = gb(["Number Successfull", "Number Successful"]);
@@ -403,17 +449,6 @@ function isRecordHeader(cells) {
   return false;
 }
 
-const HEADER_KEYS = new Set([
-  "Alarms Name", "Exploit Signature", "Created By", "Case ID", "No.tiket", "Action",
-  "Event Date", "Event Time", "Ticket Date & Time", "SOC Response Time", "Time Resolution",
-  "Status Ticketing", "Log Source", "Note", "Keterangan", "Severity", "IP Source",
-  "Country Code IP Source", "Source IP Reputations", "Source Port", "Stage", "Tactic",
-  "Technique", "MAC Address", "Domain & Resolve IP", "Source Host", "Destination Host",
-  "IP Destination", "Country Code IP Destination", "Destination Port",
-  "Destination IP Reputations", "Threat Category", "Number Failed", "Number Successfull",
-  "Actual", "Typical", "State", "App",
-].map(normKey));
-
 // "Label :" di baris sendiri, nilai di bawahnya; blok field yang punya kolom dibuang.
 function normNoteFromRecord(v) {
   const s = (v || "").replace(/\r/g, "").trim();
@@ -440,7 +475,7 @@ function normNoteFromRecord(v) {
     }
     if (label !== null) {
       const k = normKey(label);
-      if (HEADER_KEYS.has(k)) {
+      if (HEADER_KEY_SET.has(k) || SECTION_EXCLUDE.has(k)) {
         cur = null;
         continue;
       }
