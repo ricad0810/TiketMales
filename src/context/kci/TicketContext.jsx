@@ -129,16 +129,32 @@ function getBlock(fields, labels, fallback = "-") {
   return fallback;
 }
 
+const IPV4_RE = /\b\d{1,3}(?:\.\d{1,3}){3}\b/g;
+
 function parseIpBlock(block) {
   const ips = [];
   const locs = [];
   for (const rawLine of (block || "").split("\n")) {
     const line = rawLine.trim();
     if (!line || line === "-") continue;
-    const ipMatches = line.match(/\b\d{1,3}(?:\.\d{1,3}){3}\b/g);
-    if (ipMatches) ips.push(...ipMatches);
-    const locMatches = [...line.matchAll(/\(([^)]+)\)/g)].map((m) => m[1].trim()).filter(Boolean);
-    if (locMatches) locs.push(...locMatches);
+    const ipMatches = line.match(IPV4_RE);
+    if (ipMatches) {
+      ips.push(...ipMatches);
+      const locMatches = [...line.matchAll(/\(([^)]+)\)/g)].map((m) => m[1].trim()).filter(Boolean);
+      if (locMatches.length) {
+        locs.push(...locMatches);
+      } else {
+        // Template report kadang menulis "211.236.7.131 South Korea" (IP + negara nyambung)
+        const clean = line
+          .replace(IPV4_RE, " ")
+          .replace(/\s+/g, " ")
+          .replace(/^[\s,;|\-–—]+|[\s,;|\-–—]+$/g, "");
+        if (clean && !/^\d+$/.test(clean)) locs.push(clean);
+      }
+    } else if (!line.includes(":") && line.length <= 60) {
+      // Negara ditulis di baris terpisah di bawah IP
+      locs.push(line);
+    }
   }
   return { ips, locs };
 }
@@ -208,12 +224,16 @@ const SECTION_EXCLUDE = new Set([
   "Rekomendasi", "Recommendation", "Narasi", "Narrative",
 ].map(normKey));
 
-const KETERANGAN_PRIORITY = ["State", "App", ...NOTE_LABELS];
+const KETERANGAN_GROUPS = [
+  { label: "State", aliases: ["State", "Session State"] },
+  { label: "App", aliases: ["App"] },
+  ...NOTE_LABELS.map((label) => ({ label, aliases: [label] })),
+];
 
 // Label field lain yang bisa muncul tanpa ":" di template
 const BARE_LABEL_KEYS = new Set([
   ...NOTE_LABELS,
-  "App", "State", "Log Source", "Signature", "Exploit Signature",
+  "App", "State", "Session State", "Log Source", "Signature", "Exploit Signature",
   "Source IP", "Destination IP", "Source Port", "Destination Port",
   "Source Host", "Destination Host",
 ].map(normKey));
@@ -228,21 +248,57 @@ function formatNoteBlocks(blocks) {
   return out.join("\n\n") || "-";
 }
 
+// Template bisa menulis Actual/Typical nyambung: "Actual/Typical : 304 / 3"
+// atau sebaris: "Actual : 304 Typical : 3" → pisah ke kolom Actual & Typical.
+function normalizeInlinePairLabels(raw) {
+  return raw.replace(/[ \t]*(?:\||;|\/)?[ \t]+(?=(?:Actual|Typical)\s*:)/gi, "\n");
+}
+
+function splitCombinedActualTypical(fields, labels) {
+  for (const key of Object.keys(fields)) {
+    if (key === "actual" || key === "typical") continue;
+    if (!key.includes("actual") || !key.includes("typical")) continue;
+    const lines = cleanLines(fields[key]);
+    let actual = "";
+    let typical = "";
+    if (lines.length >= 2) {
+      [actual, typical] = [lines[0], lines[1]];
+    } else if (lines.length === 1) {
+      const parts = lines[0].split(/\s*[\/|;,]\s*|\s+-\s+|\s+/).filter(Boolean);
+      if (parts.length >= 2) [actual, typical] = [parts[0], parts[1]];
+    }
+    if (!actual && !typical) continue;
+    if (!cleanLines(fields.actual).length && actual) {
+      fields.actual = actual;
+      labels.actual = "Actual";
+    }
+    if (!cleanLines(fields.typical).length && typical) {
+      fields.typical = typical;
+      labels.typical = "Typical";
+    }
+    delete fields[key];
+    delete labels[key];
+  }
+}
+
 function buildKeterangan(fields, labels) {
   const seen = new Set();
   const blocks = [];
   const add = (key, label) => {
-    if (seen.has(key) || HEADER_KEY_SET.has(key) || SECTION_EXCLUDE.has(key)) return;
+    if (seen.has(key) || HEADER_KEY_SET.has(key) || SECTION_EXCLUDE.has(key)) return false;
     const lines = cleanLines(fields[key]);
-    if (!lines.length) return;
+    if (!lines.length) return false;
     seen.add(key);
     blocks.push({ label, lines });
+    return true;
   };
 
-  // State/App + field report yang dikenal
-  for (const label of KETERANGAN_PRIORITY) {
-    const key = normKey(label);
-    add(key, NOTE_LABEL_BY_KEY.get(key) || label);
+  // State/App + field report yang dikenal (Session State → State)
+  for (const { label, aliases } of KETERANGAN_GROUPS) {
+    const display = NOTE_LABEL_BY_KEY.get(normKey(label)) || label;
+    for (const alias of aliases) {
+      if (add(normKey(alias), display)) break;
+    }
   }
   // Field lain yang tidak punya kolom header record → tetap masuk Keterangan
   for (const [key, val] of Object.entries(fields)) {
@@ -257,7 +313,9 @@ function buildKeterangan(fields, labels) {
 
 function parseNarrative(rawInput) {
   const raw = (rawInput || "").replace(/\u00a0/g, " ").trim();
-  const { fields, labels } = parseFields(raw);
+  const prepared = normalizeInlinePairLabels(raw);
+  const { fields, labels } = parseFields(prepared);
+  splitCombinedActualTypical(fields, labels);
   const g1 = (lbls, fb) => getOne(fields, lbls, fb);
   const gb = (lbls, fb) => getBlock(fields, lbls, fb);
 
