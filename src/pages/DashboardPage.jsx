@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
 const TENANTS = [
-  { name: "KCI",             icon: "🚆", color: "text-blue-400  border-blue-400",  accent: "#60a5fa", desc: "Kereta Commuter Indonesia",                   cols: 37, status: "ACTIVE" },
+  { name: "KCI",             icon: "🚆", color: "text-blue-400  border-blue-400",  accent: "#60a5fa", desc: "Kereta Commuter Indonesia",                   cols: 38, status: "ACTIVE" },
   { name: "DJKI",            icon: "🏛",  color: "text-sky-300   border-sky-300",   accent: "#7dd3fc", desc: "Direktorat Jenderal Kekayaan Intelektual", cols: 25, status: "ACTIVE" },
   { name: "UNTAR",           icon: "🎓", color: "text-rose-400  border-rose-400",  accent: "#f43f5e", desc: "Universitas Tarumanagara",                 cols: 30, status: "ACTIVE" },
   { name: "Pupuk Iskandar Muda", icon: "🌱", color: "text-emerald-400 border-emerald-400", accent: "#34d399", desc: "PT Pupuk Iskandar Muda", cols: 30, status: "ACTIVE" },
@@ -180,7 +180,7 @@ export default function DashboardPage() {
           {/* ── Stats ── */}
           <div className="flex gap-2.5 mb-7 flex-wrap">
             <StatCard value={11}   label="Active Tenants" sublabel="KCI · DJKI · UNTAR · PIM · PKC · PKT · PPG · RIK · PIC · PIK · PIA" topColor="#60a5fa" />
-            <StatCard value={317}  label="Total Columns"  sublabel="across all tenants"      topColor="#fbbf24" />
+            <StatCard value={318}  label="Total Columns"  sublabel="across all tenants"      topColor="#fbbf24" />
             <StatCard value={0}    label="Standby"        sublabel="semua tenant aktif"   topColor="#64748b" />
             <StatCard value="AUTO" label="Parse Mode"     sublabel="regex engine v2"       topColor="#a78bfa" />
           </div>

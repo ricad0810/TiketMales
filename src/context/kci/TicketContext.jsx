@@ -2,258 +2,585 @@ import { createContext, useContext, useState, useCallback } from "react";
 
 const TicketContext = createContext(null);
 
-function parseTicketText(raw) {
-  const get = (patterns, fallback = "-") => {
-    for (const pat of patterns) {
-      const m = raw.match(pat);
-      if (m && m[1]?.trim()) return m[1].trim();
+const SEVERITY_OPTIONS = ["High", "Medium", "Low", "Critical"];
+function normSeverity(value) {
+  const v = (value || "").trim();
+  if (!v || v === "-") return "-";
+  return SEVERITY_OPTIONS.find((opt) => opt.toLowerCase() === v.toLowerCase()) || v;
+}
+
+function normStatus(value) {
+  const v = (value || "").trim();
+  if (!v || v === "-") return "-";
+  const k = v.toLowerCase().replace(/[\s_-]+/g, "");
+  if (k.includes("progress")) return "Inprogress";
+  if (k.includes("closed") || k.includes("close")) return "Closed";
+  if (k.includes("pending")) return "Pending";
+  if (k.includes("open")) return "Open";
+  return v;
+}
+
+function normAction(value) {
+  const v = (value || "").trim();
+  if (!v || v === "-") return "-";
+  const low = v.toLowerCase();
+  if (low.includes("block") && (low.includes("stellar") || low.includes("soc"))) return "Block Stellar";
+  if (low.includes("menunggu") && low.includes("konfirmasi")) return "Menunggu Konfirmasi";
+  return v;
+}
+
+const TIME_RE = /(\d{4}-\d{2}-\d{2})\s+(\d{1,2}:\d{2}(?::\d{2})?)/;
+
+function toDate(v) {
+  const m = (v || "").match(/\d{4}-\d{2}-\d{2}/);
+  return m ? m[0] : ((v || "").trim() || "-");
+}
+
+function toClock(v) {
+  const m = (v || "").match(TIME_RE);
+  if (m) return m[2].split(":").slice(0, 2).join(":");
+  const c = (v || "").match(/\b(\d{1,2}:\d{2})\b/);
+  return c ? c[1] : "-";
+}
+
+function toMs(d, t) {
+  const m = `${d} ${t}`.match(TIME_RE);
+  if (!m) return null;
+  const [hh, mm] = m[2].split(":");
+  const dt = new Date(`${m[1]}T${hh.padStart(2, "0")}:${mm.padStart(2, "0")}:00`);
+  return isNaN(dt.getTime()) ? null : dt.getTime();
+}
+
+function dur(fromMs, untilMs) {
+  if (fromMs === null || untilMs === null || untilMs < fromMs) return "-";
+  const diff = Math.round((untilMs - fromMs) / 60000);
+  return `${Math.floor(diff / 60)} Jam ${diff % 60} Menit`;
+}
+
+function durFromClock(fromClock, toClockValue) {
+  const parse = (v) => {
+    const m = (v || "").match(/^(\d{1,2}):(\d{2})/);
+    return m ? Number(m[1]) * 60 + Number(m[2]) : null;
+  };
+  const a = parse(fromClock), b = parse(toClockValue);
+  if (a === null || b === null || b < a) return "-";
+  const diff = b - a;
+  return `${Math.floor(diff / 60)} Jam ${diff % 60} Menit`;
+}
+
+const normKey = (s) => (s || "").toLowerCase().replace(/[^a-z0-9]+/g, "");
+
+// ===== parser template teks ticket =====
+
+// Pecah teks ticket menjadi map "Label : nilai" (lanjutan multi-baris ikut labelnya).
+function parseFields(raw) {
+  const fields = {};
+  let cur = null;
+  for (const line of raw.replace(/\r/g, "").split("\n")) {
+    if (/^[=\-_*~]{3,}$/.test(line.trim())) { cur = null; continue; }
+    const m = line.match(/^\s*([A-Za-z][A-Za-z0-9 .()/_#&+-]{1,70}?)\s*:\s*(.*)$/);
+    if (m) {
+      const key = normKey(m[1]);
+      if (key && !/^(https?|ftp)$/.test(key)) {
+        cur = key;
+        const val = m[2].trim();
+        if (!(key in fields)) fields[key] = val;
+        else if (val) fields[key] = [fields[key], val].filter(Boolean).join("\n");
+        continue;
+      }
     }
-    return fallback;
-  };
+    const bare = normKey(line);
+    if (bare && BARE_LABEL_KEYS.has(bare)) {
+      cur = bare;
+      if (!(cur in fields)) fields[cur] = "";
+      continue;
+    }
+    if (cur && line.trim()) {
+      fields[cur] = fields[cur] ? `${fields[cur]}\n${line.trim()}` : line.trim();
+    }
+  }
+  return fields;
+}
 
-const getMultiBlock = (label) => {
-  const regex = new RegExp(
-    `${label}\\s*:\\s*\\n([\\s\\S]*?)(?=\\n[A-Za-z][A-Za-z ]*\\s*:\\s*(?:\\n|$)|\\n=+|$)`,
-    "i"
-  );
-
-  const match = raw.match(regex);
-  if (!match) return [];
-
-  return match[1]
+function cleanLines(v) {
+  return (v || "")
     .split("\n")
-    .map((v) => v.trim())
-    .filter((v) => v 
-      && !v.match(/^=+$/)              // buang baris ====
-      && !v.match(/^[A-Za-z][A-Za-z ]*\s*:\s*$/)  // buang pure label
-      && !v.match(/^[-*•]?\s*[A-Z][a-z].*\s+SOC\s+/i) // buang baris narasi
-    );
-};
+    .map((s) => s.trim())
+    .filter((s) => s && !/^[=\-_*~]{3,}$/.test(s));
+}
 
-  const join = (arr) => (arr.length ? arr.join("\n") : "-");
+function getOne(fields, labels, fallback = "-") {
+  for (const label of labels) {
+    const lines = cleanLines(fields[normKey(label)]);
+    if (lines.length) return lines[0];
+  }
+  return fallback;
+}
 
-  // Note = hanya field yang TIDAK ada di header record KCI
-  const getNoteBlock = (label) => {
-    const re = new RegExp(
-      `(?:^|\\n)\\s*${label}\\s*:?\\s*([\\s\\S]*?)(?=\\n\\s*(?:={3,}|App\\b|State\\b|Log\\s+Source\\b|File\\s+Path\\b|Request\\s+URI|[A-Za-z][A-Za-z0-9 .()\\/_-]{2,}\\s*:)|$)`,
-      "i"
-    );
-    const m = raw.match(re);
-    if (!m) return "-";
-    const lines = m[1].split("\n").map((s) => s.trim()).filter(Boolean);
-    return lines.length ? lines.join("\n") : "-";
-  };
-  const noteFields = [
-    "App",
-    "State",
-    "Malicious Activity",
-    "File Path",
-    "File name",
-    "SHA256",
-    "SHA 256",
-    "SHA 1",
-    "MD5",
-    "Log Source",
-    "Request URI",
-    "URL",
-    "Response Code",
-    "Request Method",
-    "Response Content Type",
-    "User Agent",
-    "Source ASN",
-    "Source Mac",
-    "Destination Mac",
-    "File Size",
-    "Transfer Direction",
-    "File ID",
-    "Detection Score",
-    "Scan Result",
-    "Process Name",
-    "Domain List",
-    "Computer Name",
-    "Event ID",
-    "Logon Type",
-    "Event Outcome",
-  ];
-  const note = noteFields
-    .map((label) => {
-      const v = getNoteBlock(label);
-      return v === "-" ? "" : `${label} :\n${v}`;
+function getBlock(fields, labels, fallback = "-") {
+  for (const label of labels) {
+    const lines = cleanLines(fields[normKey(label)]);
+    if (lines.length) return lines.join("\n");
+  }
+  return fallback;
+}
+
+function parseIpBlock(block) {
+  const ips = [];
+  const locs = [];
+  for (const rawLine of (block || "").split("\n")) {
+    const line = rawLine.trim();
+    if (!line || line === "-") continue;
+    const ipMatches = line.match(/\b\d{1,3}(?:\.\d{1,3}){3}\b/g);
+    if (ipMatches) ips.push(...ipMatches);
+    const locMatches = [...line.matchAll(/\(([^)]+)\)/g)].map((m) => m[1].trim()).filter(Boolean);
+    if (locMatches) locs.push(...locMatches);
+  }
+  return { ips, locs };
+}
+
+// Field ekstra yang tidak punya kolom di record KCI → masuk Note.
+// App/State masuk Keterangan; Log Source, Signature, Action, dll. sudah punya kolom.
+const NOTE_LABELS = [
+  "Malicious Activity",
+  "File Path",
+  "File name",
+  "SHA256",
+  "SHA 256",
+  "SHA 1",
+  "MD5",
+  "Request URI",
+  "URL",
+  "Response Code",
+  "Request Method",
+  "Response Content Type",
+  "User Agent",
+  "Source ASN",
+  "Source Mac",
+  "Destination Mac",
+  "File Size",
+  "Transfer Direction",
+  "File ID",
+  "Detection Score",
+  "Scan Result",
+  "Process Name",
+  "Domain List",
+  "Computer Name",
+  "Event ID",
+  "Logon Type",
+  "Event Outcome",
+];
+
+const NOTE_LABEL_BY_KEY = new Map(NOTE_LABELS.map((label) => [normKey(label), label]));
+
+// Label field lain yang bisa muncul tanpa ":" di template
+const BARE_LABEL_KEYS = new Set([
+  ...NOTE_LABELS,
+  "App", "State", "Log Source", "Signature", "Exploit Signature",
+  "Source IP", "Destination IP", "Source Port", "Destination Port",
+  "Source Host", "Destination Host",
+].map(normKey));
+
+function formatNoteBlocks(blocks) {
+  const out = blocks
+    .map((b) => {
+      const lines = b.lines.map((s) => s.trim()).filter(Boolean);
+      return `${b.label} :${lines.length ? `\n${lines.join("\n")}` : ""}`;
     })
-    .filter(Boolean)
-    .join("\n\n") || "-";
+    .filter(Boolean);
+  return out.join("\n\n") || "-";
+}
+
+function buildNote(fields) {
+  const seen = new Set();
+  const blocks = [];
+  for (const label of NOTE_LABELS) {
+    const key = normKey(label);
+    if (seen.has(key)) continue;
+    const lines = cleanLines(fields[key]);
+    if (!lines.length) continue;
+    seen.add(key);
+    blocks.push({ label, lines });
+  }
+  return formatNoteBlocks(blocks);
+}
+
+function parseNarrative(rawInput) {
+  const raw = (rawInput || "").replace(/\u00a0/g, " ").trim();
+  const fields = parseFields(raw);
+  const g1 = (labels, fb) => getOne(fields, labels, fb);
+  const gb = (labels, fb) => getBlock(fields, labels, fb);
 
   // ===== BASIC =====
-  const caseId = get([/Case ID\s*:\s*(.+)/i]);
-  const securityEvent = get([/Security Event\s*:\s*(.+)/i]);
-  const severity = get([/Severity\s*:\s*(.+)/i]);
-  const threatCategory = get([/Threat Category\s*:\s*(.+)/i]);
-  const statusEvent = get([/Status Event\s*:\s*(.+)/i, /Status\s*:\s*(.+)/i]);
-  const waktuDeteksi = get([/Waktu Deteksi\s*:\s*(.+)/i]);
-  const stage = get([/Stage\s*:\s*(.+)/i]);
-  const tactic = get([/Tactic\s*:\s*(.+)/i]);
-  const technique = get([/Technique\s*:\s*(.+)/i]);
+  const alarmsName = g1(["Security Event", "Alarms Name", "Sec. Event", "Event Name"]);
+  const exploitSignature = gb(["Signature", "Exploit Signature", "IDS Signature"]);
+  const createdBy = "-"; // manual di Sheets
+  const caseId = g1(["Case ID", "Ticket ID", "Case ID Tiket"]);
+  const noTiket = g1(["No.tiket", "No. Tiket", "No Tiket", "Nomor Tiket"]);
+  const action = normAction(g1(["Action", "Action Type", "Tindakan"]));
 
-  const signatureLines = getMultiBlock("Signature");
-const signature = signatureLines.length
-  ? signatureLines.join("\n")
-  : get([/Signature\s*:\s*(.+)/i]);
-
-  // ===== ACTION (FIXED) =====
-  let action = get([/Action\s*:\s*(.+)/i]);
-  const lowerAction = action.toLowerCase();
-
-  if (lowerAction.includes("block") && lowerAction.includes("soc")) {
-    action = "Block Stellar";
-  } else if (lowerAction.includes("menunggu") && lowerAction.includes("konfirmasi")) {
-    action = "Menunggu Konfirmasi";
+  // ===== DATE / TIME =====
+  let eventDate = "-", eventTime = "-";
+  const detection = g1(["Waktu Deteksi", "Detection Time", "Event Datetime", "Event Date & Time"]);
+  const dm = detection.match(TIME_RE);
+  if (dm) {
+    eventDate = dm[1];
+    eventTime = dm[2].split(":").slice(0, 2).join(":");
+  } else {
+    eventDate = toDate(g1(["Event Date"]));
+    eventTime = toClock(g1(["Event Time"]));
   }
 
-  // ===== SOURCE =====
-  const srcIpLines = getMultiBlock("Source IP");
-  const srcParsed = srcIpLines.map((line) => {
-    const m = line.match(/([\d.]+)\s*\(([^)]+)\)/);
-    return {
-      ip: m ? m[1] : line,
-      country: m ? m[2] : "-",
-    };
-  });
-
-  const srcHost = join(getMultiBlock("Source Host"));
-  const srcPort = join(getMultiBlock("Source Port"));
-  const srcReputation = get([/Source Reputation\s*:\s*(.+)/i]);
-
-  // ===== DESTINATION =====
-  const dstIpLines = getMultiBlock("Destination IP");
-  const dstParsed = dstIpLines.map((line) => {
-    const m = line.match(/([\d.]+)\s*\(([^)]+)\)/);
-    return {
-      ip: m ? m[1] : line,
-      country: m ? m[2] : "-",
-    };
-  });
-
-  const dstHost = join(getMultiBlock("Destination Host"));
-  const dstPort = get([/Dst port\s*:\s*(.+)/i, /Destination Port\s*:\s*(.+)/i]);
-  const dstReputation = get([/Destination Reputation\s*:\s*(.+)/i]);
-
-  // ===== APP & STATE =====
-  const stateRaw = get([/State\s*:\s*(.+)/i]);
-  const appRaw = get([/App\s*:\s*(.+)/i]);
-
-  const reason =
-    [
-      stateRaw !== "-" ? `State : ${stateRaw}` : null,
-      appRaw !== "-" ? `App : ${appRaw}` : null,
-    ]
-      .filter(Boolean)
-      .join(" ") || "-";
-
-  // ===== DATE =====
-  let eventDate = "-";
-  let eventTime = "-";
-
-  if (waktuDeteksi !== "-") {
-    const parts = waktuDeteksi.split(" ");
-    eventDate = parts[0] || "-";
-    eventTime = parts[1] ? parts[1].split(":").slice(0, 2).join(":") : "-";
+  let ticketDate = "-", ticketTime = "-";
+  const ticketRaw = g1(["Ticket Date & Time", "Ticket Datetime", "Ticket DateTime", "Waktu Tiket", "Tanggal Tiket"]);
+  const tm = ticketRaw.match(TIME_RE);
+  if (tm) {
+    ticketDate = tm[1];
+    ticketTime = tm[2].split(":").slice(0, 2).join(":");
+  } else {
+    ticketDate = toDate(g1(["Ticket Date"]));
+    ticketTime = toClock(g1(["Ticket Time"]));
   }
+
+  let socResponseTime = g1(["SOC Response Time"]);
+  if (socResponseTime === "-") {
+    socResponseTime = dur(toMs(eventDate, eventTime), toMs(ticketDate, ticketTime));
+  }
+
+  let timeResolutionTime = "-";
+  let timeResolutionDuration = g1(["Time Resolution Duration", "Resolution Duration", "Durasi Resolusi"]);
+  const timeResolutionRaw = g1(["Time Resolution", "Resolution Time", "Waktu Resolusi"]);
+  if (timeResolutionRaw !== "-") {
+    if (/(jam|menit)/i.test(timeResolutionRaw)) {
+      if (timeResolutionDuration === "-") timeResolutionDuration = timeResolutionRaw;
+    } else {
+      timeResolutionTime = toClock(timeResolutionRaw);
+    }
+  }
+  if (timeResolutionDuration === "-" && timeResolutionTime !== "-") {
+    const resDateTime = ticketDate !== "-" ? ticketDate : eventDate;
+    timeResolutionDuration = durFromClock(ticketTime !== "-" ? ticketTime : eventTime, timeResolutionTime);
+    if (timeResolutionDuration === "-" && resDateTime !== "-") {
+      timeResolutionDuration = dur(toMs(resDateTime, ticketTime !== "-" ? ticketTime : eventTime), toMs(resDateTime, timeResolutionTime));
+    }
+  }
+
+  // ===== SEVERITY / STATUS =====
+  const severity = normSeverity(g1(["Severity", "Category", "Kategori"]));
+  const statusTicketing = normStatus(g1(["Status Event", "Status Ticketing", "Event Status", "Status"]));
+
+  // ===== NETWORK =====
+  const srcBlock = gb(["Source IP", "IP Source"]);
+  const srcParsed = parseIpBlock(srcBlock);
+  const ipSource = srcParsed.ips.length ? srcParsed.ips.join("\n") : "-";
+  let countryCodeIpSource = srcParsed.locs.length ? srcParsed.locs.join("\n") : "-";
+  if (countryCodeIpSource === "-") {
+    countryCodeIpSource = gb(["Country Code IP Source", "Source Country", "Country"]);
+  }
+  const sourceIpReputations = g1(["Source IP Reputations", "Source Reputation", "Source Reputations"]);
+  const sourcePort = gb(["Source Port"]);
+  const sourceHost = gb(["Source Host"]);
+
+  const dstBlock = gb(["Destination IP", "IP Destination"]);
+  const dstParsed = parseIpBlock(dstBlock);
+  const ipDestination = dstParsed.ips.length ? dstParsed.ips.join("\n") : "-";
+  let countryCodeIpDestination = dstParsed.locs.length ? dstParsed.locs.join("\n") : "-";
+  if (countryCodeIpDestination === "-") {
+    countryCodeIpDestination = gb(["Country Code IP Destination", "Destination Country"]);
+  }
+  const destinationPort = gb(["Destination Port", "Dst port", "Dst Port"]);
+  const destinationIpReputations = g1(["Destination IP Reputations", "Destination Reputation", "Destination Reputations"]);
+  const destinationHost = gb(["Destination Host"]);
+
+  // ===== THREAT / KILL CHAIN =====
+  const threatCategory = g1(["Threat Category"]);
+  const stage = g1(["Stage"]);
+  const tactic = g1(["Tactic"]);
+  const technique = g1(["Technique"]);
+  const macAddress = g1(["MAC Address"]);
+  const dnsResolveIp = gb(["Domain & Resolve IP", "DNS & Resolve IP", "Domain Resolve IP"]);
+
+  const logSource = g1(["Log Source", "Sumber Log"]);
+
+  // ===== KETERANGAN (State/App) =====
+  const explicitKeterangan = gb(["Keterangan"]);
+  const stateRaw = g1(["State"]);
+  const appRaw = g1(["App"]);
+  const reason = [
+    stateRaw !== "-" ? `State : ${stateRaw}` : null,
+    appRaw !== "-" ? `App : ${appRaw}` : null,
+  ].filter(Boolean).join(" ");
+  const keterangan = explicitKeterangan !== "-" ? explicitKeterangan : (reason || "-");
+
+  // ===== NOTE (hanya field yang tidak ada di header) =====
+  const note = buildNote(fields);
+
+  const numberFailed = gb(["Number Failed"]);
+  const numberSuccessfull = gb(["Number Successfull", "Number Successful"]);
+  const actual = gb(["Actual"]);
+  const typical = gb(["Typical"]);
 
   return {
-    alarmsName: securityEvent,
-    exploitSignature: signature,
-    createdBy: "-",
+    alarmsName,
+    exploitSignature,
+    createdBy,
     caseId,
-    noTiket: get([/No\.?\s*[Tt]iket\s*:\s*(.+)/i]),
+    noTiket,
     action,
-
     eventDate,
     eventTime,
-    ticketDateTime: waktuDeteksi,
-
-    socResponseTime: "-",
-    timeResolution: "-",
-
-    statusTicketing: statusEvent,
-    reason,
+    ticketDate,
+    ticketTime,
+    socResponseTime,
+    timeResolutionTime,
+    timeResolutionDuration,
+    statusTicketing,
+    logSource,
     note,
+    keterangan,
     severity,
-
-    ipSource: join(srcParsed.map((x) => x.ip)),
-    countryCodeIpSource: join(srcParsed.map((x) => x.country)),
-    sourceIpReputations: srcReputation,
-    sourcePort: srcPort,
-    sourceHost: srcHost,
-
+    ipSource,
+    countryCodeIpSource,
+    sourceIpReputations,
+    sourcePort,
     stage,
     tactic,
     technique,
-
-    macAddress: "-",
-    dnsResolveIp: "-",
-
-    dstHost,
-    ipDestination: join(dstParsed.map((x) => x.ip)),
-    countryCodeIpDestination: join(dstParsed.map((x) => x.country)),
-    destinationPort: dstPort,
-    destinationIpReputations: dstReputation,
-
+    macAddress,
+    dnsResolveIp,
+    sourceHost,
+    destinationHost,
+    ipDestination,
+    countryCodeIpDestination,
+    destinationPort,
+    destinationIpReputations,
     threatCategory,
-
-    numberFailed: "-",
-    numberSuccessfull: "-",
-    actual: "-",
-    typical: "-",
-    requestUsername: "-",
-    requestPassword: "-",
-    metadataCVE: "-",
+    numberFailed,
+    numberSuccessfull,
+    actual,
+    typical,
   };
 }
 
+// ── parser format record Sheets (TSV/CSV, 38 kolom) ─────────────────────────
+
+function splitDelimited(text, delimiter) {
+  const rows = [];
+  let row = [], cur = "", quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (quoted) {
+      if (c === '"') {
+        if (text[i + 1] === '"') { cur += '"'; i++; }
+        else quoted = false;
+      } else cur += c;
+      continue;
+    }
+    if (c === '"') { quoted = true; continue; }
+    if (c === delimiter) { row.push(cur); cur = ""; continue; }
+    if (c === "\n") {
+      row.push(cur);
+      if (row.some((x) => x.trim())) rows.push(row);
+      row = []; cur = "";
+      continue;
+    }
+    cur += c;
+  }
+  if (cur || row.length) {
+    row.push(cur);
+    if (row.some((x) => x.trim())) rows.push(row);
+  }
+  return rows;
+}
+
+function isRecordHeader(cells) {
+  const vals = cells.map((c) => (c || "").trim());
+  const nonEmpty = vals.filter(Boolean);
+  if (!nonEmpty.length) return true;
+  const joined = vals.join(" | ").toLowerCase();
+  if (/alarms\s*name/.test(joined) && /(case\s*id|no\.?\s*tiket)/.test(joined) &&
+      /(severity|status\s*ticketing|typical)/.test(joined)) return true;
+  return false;
+}
+
+const HEADER_KEYS = new Set([
+  "Alarms Name", "Exploit Signature", "Created By", "Case ID", "No.tiket", "Action",
+  "Event Date", "Event Time", "Ticket Date & Time", "SOC Response Time", "Time Resolution",
+  "Status Ticketing", "Log Source", "Note", "Keterangan", "Severity", "IP Source",
+  "Country Code IP Source", "Source IP Reputations", "Source Port", "Stage", "Tactic",
+  "Technique", "MAC Address", "Domain & Resolve IP", "Source Host", "Destination Host",
+  "IP Destination", "Country Code IP Destination", "Destination Port",
+  "Destination IP Reputations", "Threat Category", "Number Failed", "Number Successfull",
+  "Actual", "Typical", "State", "App",
+].map(normKey));
+
+// "Label :" di baris sendiri, nilai di bawahnya; blok field yang punya kolom dibuang.
+function normNoteFromRecord(v) {
+  const s = (v || "").replace(/\r/g, "").trim();
+  if (!s || s === "-") return "-";
+  const blocks = [];
+  let cur = null;
+  for (const rawLine of s.split("\n")) {
+    const line = rawLine.trim();
+    if (!line) continue;
+    let label = null;
+    let firstVal = "";
+    const m = line.match(/^([A-Za-z][A-Za-z0-9 .()/_#&+-]{0,69}?)\s*:\s*(.*)$/);
+    if (m) {
+      const rawLabel = m[1].trim();
+      const k = normKey(rawLabel);
+      if (!/^(https?|ftp)$/.test(k)) {
+        label = NOTE_LABEL_BY_KEY.get(k) || rawLabel;
+        firstVal = m[2].trim();
+      }
+    }
+    if (label === null) {
+      const known = NOTE_LABEL_BY_KEY.get(normKey(line));
+      if (known) label = known;
+    }
+    if (label !== null) {
+      const k = normKey(label);
+      if (HEADER_KEYS.has(k)) {
+        cur = null;
+        continue;
+      }
+      cur = { label, lines: firstVal ? [firstVal] : [] };
+      blocks.push(cur);
+    } else if (cur) {
+      cur.lines.push(line);
+    }
+  }
+  if (!blocks.length) return s;
+  return formatNoteBlocks(blocks);
+}
+
+function parseRecordRows(raw, delimiter) {
+  const rows = splitDelimited(raw.replace(/\r/g, ""), delimiter)
+    .filter((cells) => {
+      const nonEmpty = cells.map((c) => (c || "").trim()).filter(Boolean);
+      return nonEmpty.length >= 5 && !isRecordHeader(cells);
+    });
+
+  return rows.map((cells) => {
+    const cell = (i) => {
+      const v = ((cells[i] ?? "") + "").replace(/\r/g, "").trim();
+      return v || "-";
+    };
+    const eventDate = cell(6);
+    const eventTime = cell(7);
+    const ticketDate = cell(8);
+    const ticketTime = cell(9);
+    const timeResolutionTime = cell(11);
+
+    let timeResolutionDuration = cell(12);
+    if (timeResolutionDuration === "-") {
+      timeResolutionDuration = durFromClock(ticketTime, timeResolutionTime);
+    }
+
+    return {
+      alarmsName: cell(0),
+      exploitSignature: cell(1),
+      createdBy: "-", // manual di Sheets, walau record mengisi nama
+      caseId: cell(3),
+      noTiket: cell(4),
+      action: normAction(cell(5)),
+      eventDate,
+      eventTime,
+      ticketDate,
+      ticketTime,
+      socResponseTime: cell(10),
+      timeResolutionTime,
+      timeResolutionDuration,
+      statusTicketing: normStatus(cell(13)),
+      logSource: cell(14),
+      note: normNoteFromRecord(cell(15)),
+      keterangan: cell(16),
+      severity: normSeverity(cell(17)),
+      ipSource: cell(18),
+      countryCodeIpSource: cell(19),
+      sourceIpReputations: cell(20),
+      sourcePort: cell(21),
+      stage: cell(22),
+      tactic: cell(23),
+      technique: cell(24),
+      macAddress: cell(25),
+      dnsResolveIp: cell(26),
+      sourceHost: cell(27),
+      destinationHost: cell(28),
+      ipDestination: cell(29),
+      countryCodeIpDestination: cell(30),
+      destinationPort: cell(31),
+      destinationIpReputations: cell(32),
+      threatCategory: cell(33),
+      numberFailed: cell(34),
+      numberSuccessfull: cell(35),
+      actual: cell(36),
+      typical: cell(37),
+    };
+  });
+}
+
+function parseTicketKCI(rawInput) {
+  const raw = (rawInput || "").replace(/\u00a0/g, " ").trim();
+  if (!raw) return [];
+  const lines = raw.split(/\r?\n/);
+  const firstLine = lines.find((l) => l.trim()) || "";
+  const hasHeader =
+    /alarms\s*name/i.test(firstLine) &&
+    /(case\s*id|no\.?\s*tiket|severity|status\s*ticketing)/i.test(firstLine);
+  const hasTabbedRow = lines.some((l) => (l.match(/\t/g) || []).length >= 20);
+  const hasCsvRow = lines.some((l) => (l.match(/,/g) || []).length >= 25);
+  const looksLikeRecord = hasHeader || hasTabbedRow || hasCsvRow;
+
+  if (looksLikeRecord) {
+    const tabsInFirst = (firstLine.match(/\t/g) || []).length;
+    const delimiter = hasTabbedRow || tabsInFirst >= 10 ? "\t" : ",";
+    const rows = parseRecordRows(raw, delimiter);
+    return rows;
+  }
+  return [parseNarrative(raw)];
+}
+
+// 38 kolom persis sesuai header record KCI
 const COLUMNS = [
-  { key: "alarmsName", label: "Alarms Name" },
-  { key: "exploitSignature", label: "Exploit Signature" },
-  { key: "createdBy", label: "Created By" },
-  { key: "caseId", label: "Case ID" },
-  { key: "noTiket", label: "No. tiket" },
-  { key: "action", label: "Action" },
-  { key: "eventDate", label: "Event Date" },
-  { key: "eventTime", label: "Event Time" },
-  { key: "eventDate", label: "Event Date" },
-  { key: "socResponseTime", label: "SOC Response Time" },
-
-  // ✅ sesuai request: TIDAK DIHAPUS
-  { key: "timeResolution", label: "Time Resolution" },
-  { key: "timeResolution", label: "Time Resolution" },
-  { key: "timeResolution", label: "Time Resolution" },
-
-  { key: "statusTicketing", label: "Status Ticketing" },
-  { key: "note", label: "note" },
-  { key: "reason", label: "Reason" },
-  { key: "severity", label: "Severity" },
-  { key: "ipSource", label: "IP Source" },
-  { key: "countryCodeIpSource", label: "Country Code IP Source" },
-  { key: "sourceIpReputations", label: "Source IP Reputations" },
-  { key: "sourcePort", label: "Source Port" },
-  { key: "stage", label: "Stage" },
-  { key: "tactic", label: "Tactic" },
-  { key: "technique", label: "Technique" },
-  { key: "macAddress", label: "MAC Address" },
-  { key: "dnsResolveIp", label: "DNS & Resolve IP" },
-  { key: "sourceHost", label: "Source Host" },
-  { key: "dstHost", label: "Dst Host" },
-  { key: "ipDestination", label: "IP Destination" },
+  { key: "alarmsName",               label: "Alarms Name" },
+  { key: "exploitSignature",         label: "Exploit Signature" },
+  { key: "createdBy",                label: "Created By" },
+  { key: "caseId",                   label: "Case ID" },
+  { key: "noTiket",                  label: "No.tiket" },
+  { key: "action",                   label: "Action" },
+  { key: "eventDate",                label: "Event Date" },
+  { key: "eventTime",                label: "Event Time" },
+  { key: "ticketDate",               label: "Ticket Date & Time - Date" },
+  { key: "ticketTime",               label: "Ticket Date & Time - Time" },
+  { key: "socResponseTime",          label: "SOC Response Time" },
+  { key: "timeResolutionTime",       label: "Time Resolution - Time" },
+  { key: "timeResolutionDuration",   label: "Time Resolution - Duration" },
+  { key: "statusTicketing",          label: "Status Ticketing" },
+  { key: "logSource",                label: "Log Source" },
+  { key: "note",                     label: "Note" },
+  { key: "keterangan",               label: "Keterangan" },
+  { key: "severity",                 label: "Severity" },
+  { key: "ipSource",                 label: "IP Source" },
+  { key: "countryCodeIpSource",      label: "Country Code IP Source" },
+  { key: "sourceIpReputations",      label: "Source IP Reputations" },
+  { key: "sourcePort",               label: "Source Port" },
+  { key: "stage",                    label: "Stage" },
+  { key: "tactic",                   label: "Tactic" },
+  { key: "technique",                label: "Technique" },
+  { key: "macAddress",               label: "MAC Address" },
+  { key: "dnsResolveIp",             label: "Domain & Resolve IP" },
+  { key: "sourceHost",               label: "Source Host" },
+  { key: "destinationHost",          label: "Destination Host" },
+  { key: "ipDestination",            label: "IP Destination" },
   { key: "countryCodeIpDestination", label: "Country Code IP Destination" },
-  { key: "destinationPort", label: "Destination Port" },
+  { key: "destinationPort",          label: "Destination Port" },
   { key: "destinationIpReputations", label: "Destination IP Reputations" },
-  { key: "threatCategory", label: "Threat Category" },
-  { key: "numberFailed", label: "Number Failed" },
-  { key: "numberSuccessfull", label: "Number Successfull" },
-  { key: "actual", label: "Actual" },
-  { key: "typical", label: "Typical" },
-  { key: "requestUsername", label: "Request Username" },
-  { key: "requestPassword", label: "Request Password" },
-  { key: "metadataCVE", label: "Metadata CVE" },
+  { key: "threatCategory",           label: "Threat Category" },
+  { key: "numberFailed",             label: "Number Failed" },
+  { key: "numberSuccessfull",        label: "Number Successfull" },
+  { key: "actual",                   label: "Actual" },
+  { key: "typical",                  label: "Typical" },
 ];
 
 export function TicketProvider({ children }) {
@@ -263,8 +590,12 @@ export function TicketProvider({ children }) {
 
   const addTicket = useCallback((raw) => {
     try {
-      const parsed = parseTicketText(raw);
-      setTickets((prev) => [...prev, parsed]);
+      const parsed = parseTicketKCI(raw);
+      if (!parsed.length) throw new Error("empty");
+      setTickets((prev) => [
+        ...prev,
+        ...parsed.map((p, i) => ({ ...p, no: prev.length + i + 1 })),
+      ]);
       setRawInput("");
       setError("");
     } catch (e) {
@@ -281,26 +612,21 @@ export function TicketProvider({ children }) {
     setTickets((prev) => prev.map((t, i) => (i === index ? { ...t, [key]: value } : t)));
   }, []);
 
-  const clearAll = useCallback(() => {
-    setTickets([]);
-  }, []);
+  const clearAll = useCallback(() => setTickets([]), []);
 
   const exportToCSV = useCallback(() => {
-    const header = COLUMNS.map((c) => `"${c.label}"`).join(",");
+    const header = COLUMNS.map((c) => `"${c.label.replace(/\n/g, " ")}"`).join(",");
     const rows = tickets.map((t) =>
       COLUMNS.map((c) =>
-        `"${(t[c.key] ?? "-").toString().replace(/"/g, '""')}"`
+        `"${(t[c.key] ?? "-").toString().replace(/\n/g, " ").replace(/"/g, '""')}"`
       ).join(",")
     );
-
     const csv = [header, ...rows].join("\n");
-    const BOM = "\uFEFF";
-    const blob = new Blob([BOM + csv], { type: "text/csv;charset=utf-8;" });
-
+    const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = "soc_tickets.csv";
+    a.download = "kci_tickets.csv";
     a.click();
     URL.revokeObjectURL(url);
   }, [tickets]);
@@ -308,15 +634,8 @@ export function TicketProvider({ children }) {
   return (
     <TicketContext.Provider
       value={{
-        tickets,
-        rawInput,
-        setRawInput,
-        error,
-        addTicket,
-        removeTicket,
-        updateTicket,
-        clearAll,
-        exportToCSV,
+        tickets, rawInput, setRawInput, error,
+        addTicket, removeTicket, updateTicket, clearAll, exportToCSV,
         columns: COLUMNS,
       }}
     >

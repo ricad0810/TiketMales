@@ -116,8 +116,11 @@ export default function TicketParserPage() {
             <span className="shrink-0">💡</span>
             <span>
               <span className="text-blue-200 font-bold">Cara copy ke Google Sheets:</span><br />
-              • <span className="text-blue-400 font-bold">⎘ Copy Semua ke Sheets</span> → buka Google Sheets → klik sel <span className="text-blue-400 font-bold">A1</span> → <span className="text-blue-400 font-bold">Ctrl+V</span> (paste dengan header).<br />
-              • <span className="text-blue-400 font-bold">⎘</span> per baris → paste di baris kosong pada sheet yang sudah ada header.
+              • <span className="text-blue-400 font-bold">⎘ Copy Semua ke Sheets</span> → buka Google Sheets → klik sel <span className="text-blue-400 font-bold">A1</span> → <span className="text-blue-400 font-bold">Ctrl+V</span> (paste dengan header {columns.length} kolom).<br />
+              • <span className="text-blue-400 font-bold">⎘</span> per baris → paste di baris kosong pada sheet yang sudah ada header.<br />
+              • Bisa juga paste <span className="text-blue-400 font-bold">baris record TSV/CSV</span> (header + 38 kolom) — semua baris ke-parse sekaligus.<br />
+              • <span className="text-blue-400 font-bold">Severity</span> &amp; <span className="text-blue-400 font-bold">Status Ticketing</span> tinggal pilih dari dropdown di tabel — hasilnya ikut tersalin/ter-export.<br />
+              • <span className="text-blue-400 font-bold">Note</span> hanya field yang tidak ada di header; <span className="text-blue-400 font-bold">Keterangan</span> berisi State/App.
             </span>
           </div>
         )}
@@ -128,7 +131,7 @@ export default function TicketParserPage() {
           <textarea
             value={rawInput}
             onChange={(e) => setRawInput(e.target.value)}
-            placeholder={"Paste teks ticket KCI di sini...\n\nCase ID : 20260414-013\nSecurity Event : Public to Private Exploit Anomaly\nSeverity : High\n..."}
+            placeholder={"Paste teks ticket KCI atau baris record TSV/CSV (38 kolom) di sini...\n\nCase ID : 20261201-001\nSecurity Event : Public to Private Exploit Anomaly\nSeverity : High\nStatus Event : Closed\nWaktu Deteksi : 2026-12-01 00:31\nAction : Block Stellar\n\nSource IP :\n41.138.217.20 (Nigeria)\n..."}
             className="w-full min-h-[200px] bg-[#0d1117]/90 border border-slate-700/60 rounded-lg text-slate-300 text-[11px] font-mono p-3 resize-y outline-none leading-relaxed focus:border-blue-500/50 transition-colors"
           />
           {error && (
@@ -172,7 +175,7 @@ export default function TicketParserPage() {
         {tickets.length > 0 ? (
           <div className="bg-slate-900/70 border border-slate-700/50 rounded-xl overflow-hidden">
             <div className="px-4 py-3 border-b border-slate-700/50 text-[10px] text-slate-500">
-              {tickets.length} ticket(s) — copy per baris atau semua sekaligus
+              {tickets.length} ticket(s) — {columns.length} kolom — copy per baris atau semua sekaligus
             </div>
             <div className="overflow-x-auto">
               <table className="w-full border-collapse text-[11px] font-mono">
@@ -240,7 +243,7 @@ export default function TicketParserPage() {
           <div className="text-center py-14 bg-slate-900/50 border border-dashed border-slate-700/40 rounded-xl">
             <div className="text-4xl mb-3">📄</div>
             <div className="text-[13px] font-bold text-slate-500 font-serif mb-1.5">Belum ada ticket</div>
-            <div className="text-[11px] text-slate-600">Paste teks ticket SOC di atas lalu klik "Parse Ticket"</div>
+            <div className="text-[11px] text-slate-600">Paste teks ticket atau record TSV/CSV KCI (38 kolom) di atas lalu klik "Parse Ticket"</div>
           </div>
         )}
 
